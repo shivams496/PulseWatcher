@@ -26,6 +26,7 @@ class Engine:
         with np.load(self._verified(root, integrity, "reference.npz"), allow_pickle=False) as reference:
             self.reference = dict(reference)
         self.reconstruct = {}
+        self.reference_distribution = {}
         for key in MODEL_NAMES:
             artifact = self.study["artifacts"][key]
             path = self._verified(root, integrity, artifact["file"])
@@ -34,6 +35,8 @@ class Engine:
             if len(self.reference[key]) == 0 or not np.isfinite(self.reference[key]).all():
                 raise ValueError(f"Reference scores are invalid for {key}.")
             self.reconstruct[key] = reconstructor(key, path)
+            counts, edges = np.histogram(self.reference[key], bins=32)
+            self.reference_distribution[key] = {"counts": counts.tolist(), "edges": edges.tolist()}
         self.demo_indices = {
             "reference": np.flatnonzero(~self.demo["positive"]),
             "other": np.flatnonzero(self.demo["positive"]),
@@ -54,6 +57,7 @@ class Engine:
         return {
             **self.study,
             "default": DEFAULT_MODEL,
+            "reference_distribution": self.reference_distribution,
             "demo": {key: len(rows) for key, rows in self.demo_indices.items()},
             "splits": {name: {"beats": value["beats"], "records": len(value["records"])}
                        for name, value in self.dataset["splits"].items()},

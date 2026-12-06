@@ -1,0 +1,79 @@
+import { AudioWaveform, Check, CircleDot, FlaskConical, TriangleAlert } from "lucide-react";
+import type { Analysis, Beat, Study } from "../lib/api";
+import { mse, whole } from "../lib/utils";
+
+export function traceSource(result: Analysis, beat: Beat) {
+  const { source } = result;
+  if (source.kind === "demo") return `MIT-BIH ${source.record} · MLII · Annotation ${source.annotation}`;
+  if (source.kind === "recording") return `Annotated CSV · Source sample ${whole(beat.position)}`;
+  return `Single-beat CSV · ${whole(source.samples)} input samples`;
+}
+
+export function BeatPicker({ result, beatIndex, pickBeat }: {
+  result: Analysis; beatIndex: number; pickBeat: (index: number) => void;
+}) {
+  if (result.beats.length <= 1) return null;
+  return <div className="batch-controls">
+    <label>Recording beat
+      <select value={beatIndex} onChange={(event) => pickBeat(Number(event.target.value))}>
+        {result.beats.map((item, i) => <option key={item.position} value={i}>Beat {i + 1}{item.flagged ? " · Above threshold" : ""}</option>)}
+      </select>
+    </label>
+    <span>{result.flagged_count} of {result.beats.length} above threshold</span>
+  </div>;
+}
+
+export function Assessment({ result, beatIndex, study, pending = false }: {
+  result: Analysis; beatIndex: number; study: Study; pending?: boolean;
+}) {
+  const beat = result.beats[beatIndex]!;
+  const delta = beat.mse - result.threshold;
+  const scale = Math.max(beat.mse, result.threshold) * 1.13 || 1;
+  return (
+    <aside className="panel assessment" aria-label="Beat assessment">
+      <div className="panel-heading">
+        <span className="feature-icon"><CircleDot size={18} /></span>
+        <div><h2>Beat assessment</h2><p>{study.models[result.model].name}</p></div>
+      </div>
+      {pending ? <div className="assessment-pending">
+        <AudioWaveform size={21} />
+        <strong>Awaiting full beat</strong>
+        <p>The saved model assessment appears after all samples have played.</p>
+        <dl className="assessment-values">
+          <div><dt>Model window</dt><dd>{beat.input.length} samples</dd></div>
+          <div><dt>Validation threshold</dt><dd>{mse(result.threshold)}</dd></div>
+          <div><dt>Release seed</dt><dd>{study.artifacts[result.model].seed}</dd></div>
+        </dl>
+      </div> : <>
+        <div className={`assessment-status ${beat.flagged ? "status-flagged" : "status-reference"}`}>
+          {beat.flagged ? <TriangleAlert size={18} /> : <Check size={18} />}
+          <div><strong>{beat.flagged ? "Above threshold" : "Within threshold"}</strong>
+            <span>{beat.flagged ? "Model flagged this beat" : "Model retained this beat"}</span></div>
+        </div>
+        <dl className="assessment-values">
+          <div className="assessment-mse"><dt>Reconstruction MSE</dt><dd>{mse(beat.mse)}</dd></div>
+          <div><dt>Validation threshold</dt><dd>{mse(result.threshold)}</dd></div>
+          <div><dt>Difference</dt><dd className={beat.flagged ? "flag-text" : "within-text"}>{delta > 0 ? "+" : ""}{mse(delta)}</dd></div>
+        </dl>
+        <div className="threshold-meter" role="img"
+          aria-label={`Reconstruction MSE ${mse(beat.mse)} compared with threshold ${mse(result.threshold)}`}>
+          <div className="rank-track" aria-hidden="true">
+            <span className={beat.flagged ? "flag-fill" : "within-fill"} style={{ width: `${100 * beat.mse / scale}%` }} />
+            <i style={{ left: `${100 * result.threshold / scale}%` }} />
+          </div>
+          <div className="meter-labels"><span>Observed MSE</span><span><i /> Threshold</span></div>
+        </div>
+        <div className="assessment-rank">
+          <div><h3>Reference percentile</h3><b>{beat.percentile.toFixed(2)}<small>%</small></b></div>
+          <p>Share of validation reference beats with lower error.</p>
+        </div>
+        <div className="assessment-rule">
+          <strong>Decision basis</strong>
+          <p>{delta === 0 ? "The beat error equals the locked threshold." :
+            `The mean across ${beat.residual.length} squared residuals is ${mse(Math.abs(delta))} ${beat.flagged ? "above" : "below"} the locked threshold.`}</p>
+        </div>
+      </>}
+      <div className="assessment-foot"><FlaskConical size={15} /> Research use only</div>
+    </aside>
+  );
+}

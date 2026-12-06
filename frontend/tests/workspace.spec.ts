@@ -7,9 +7,13 @@ async function ready(page: Page) {
   await expect(page.getByRole("heading", { name: "Beat reconstruction" })).toBeVisible();
 }
 
-test("real reconstructions, research navigation, thresholds and report", async ({ page }) => {
-  const consoleErrors: string[] = [];
-  page.on("pageerror", (error) => consoleErrors.push(error.message));
+async function navigate(page: Page, name: string) {
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name, exact: true }).click();
+}
+
+test("sample inspection, linked residuals, zoom and pan", async ({ page, request }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   await ready(page);
   await expect(page.getByText("MIT-BIH 100 · MLII · Annotation N")).toBeVisible();
   const cursor = page.getByRole("slider", { name: "Inspect sample" });
@@ -17,27 +21,100 @@ test("real reconstructions, research navigation, thresholds and report", async (
   await page.keyboard.press("ArrowRight");
   await expect(cursor).toHaveValue("94");
   await page.getByRole("button", { name: "Zoom in around inspected sample" }).click();
-  await expect(page.getByRole("button", { name: "Zoom out" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Replay beat" }).click();
-  await expect(page.getByRole("button", { name: "Stop replay" })).toBeVisible();
-  await page.getByRole("button", { name: "Stop replay" }).click();
+  const first = Number(await cursor.getAttribute("min"));
+  await page.getByRole("button", { name: "Pan right" }).click();
+  expect(Number(await cursor.getAttribute("min"))).toBeGreaterThan(first);
+  const trace = page.locator(".trace-pannable");
+  const box = (await trace.boundingBox())!;
+  const previous = Number(await cursor.getAttribute("min"));
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * .7, box.y + box.height / 2);
+  await page.mouse.up();
+  expect(Number(await cursor.getAttribute("min"))).toBeLessThan(previous);
+  await page.getByRole("button", { name: "Reset viewport" }).click();
+  await expect(cursor).toHaveAttribute("min", "0");
   await page.getByLabel("Reference annotation group").selectOption("other");
-  await expect(page.getByText("MIT-BIH 100 · MLII · Annotation A")).toBeVisible();
-  const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export PDF" }).click();
-  expect((await download).suggestedFilename()).toBe("pulsewatcher-research.pdf");
-  await page.getByRole("link", { name: "Model evaluation" }).click();
+  await page.getByLabel("Sample number", { exact: true }).selectOption("99");
+  const result = await (await request.get("/api/examples/other/99?model=lstm")).json();
+  expect(result.beats[0].flagged).toBe(true);
+  await expect(page.getByLabel("Beat assessment")).toContainText("Above threshold");
+  await navigate(page, "Explainability");
+  await expect(page.getByLabel("Reconstruction error heatmap")).toBeVisible();
+  const residual: number[] = result.beats[0].residual;
+  const largest = residual.indexOf(Math.max(...residual));
+  await page.getByRole("button", { name: new RegExp(`Sample ${String(largest).padStart(3, "0")}`) }).click();
+  await expect(cursor).toHaveValue(String(largest));
+  await expect(page.locator(".scrub-values")).toContainText(residual[largest]!.toFixed(6));
+  await expect(page.getByText(/account for .* of the total squared error/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("simulation can pause, resume, finish, and reset without interim classifications", async ({ page }) => {
+  await ready(page);
+  await navigate(page, "Live simulation");
+  await expect(page.getByText("Awaiting full beat")).toBeVisible();
+  await page.clock.install();
+  await page.getByLabel("Speed", { exact: true }).selectOption("0.1");
+  const progress = page.getByRole("progressbar", { name: "Playback progress" });
+  await page.getByRole("button", { name: "Start playback" }).click();
+  await page.clock.runFor(560);
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  const paused = Number(await progress.getAttribute("value"));
+  expect(paused).toBeGreaterThan(1);
+  expect(paused).toBeLessThan(187);
+  await page.clock.runFor(400);
+  await expect(progress).toHaveAttribute("value", String(paused));
+  await expect(page.getByText("Awaiting full beat")).toBeVisible();
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await page.clock.runFor(6000);
+  await expect(progress).toHaveAttribute("value", "187");
+  await expect(page.getByLabel("Beat assessment")).toContainText("Within threshold");
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(progress).toHaveAttribute("value", "0");
+  await expect(page.getByText("Awaiting full beat")).toBeVisible();
+});
+
+test("evaluation explores verified metrics and a fixed validation distribution", async ({ page, request }) => {
+  await ready(page);
+  await navigate(page, "Model evaluation");
   await expect(page.getByRole("heading", { name: "Model comparison" })).toBeVisible();
   await expect(page.getByText("Validation lead")).toBeVisible();
   await page.getByRole("button", { name: "ROC", exact: true }).click();
   await expect(page.getByLabel("Receiver operating characteristic curve")).toBeVisible();
   await page.getByLabel("Reference error percentile").selectOption("90");
-  await expect(page.getByLabel("Reference error percentile")).toHaveValue("90");
-  await page.getByRole("link", { name: "Session history" }).click();
-  await expect(page.getByRole("heading", { name: "Analysis history" })).toBeVisible();
+  await expect(page.locator(".histogram-legend")).toContainText("Explorer");
+  const study = await (await request.get("/api/study")).json();
+  const distribution = study.reference_distribution.lstm;
+  const inspect = page.getByRole("slider", { name: "Inspect bin" });
+  await inspect.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".distribution output")).toContainText(`${new Intl.NumberFormat("en").format(distribution.counts[1])} beats`);
+  await navigate(page, "ECG analysis");
+  await expect(page.getByLabel("Beat assessment")).toContainText(study.artifacts.lstm.threshold.toFixed(6));
+});
+
+test("session filtering, prior result inspection, and PDF export", async ({ page }) => {
+  await ready(page);
+  await page.getByLabel("Reference annotation group").selectOption("other");
+  await page.getByLabel("Sample number", { exact: true }).selectOption("99");
+  await expect(page.getByLabel("Beat assessment")).toContainText("Above threshold");
+  await navigate(page, "Session history");
+  await page.getByRole("searchbox", { name: "Search analyses" }).fill("Sample 100");
+  await page.getByLabel("Filter assessments").selectOption("flagged");
+  const row = page.getByRole("row").filter({ hasText: "Sample 100" });
+  await expect(row).toContainText("Above threshold");
+  await row.getByRole("button", { name: "Inspect" }).click();
+  await expect(page.getByLabel("Sample number", { exact: true })).toHaveValue("99");
+  await expect(page.getByLabel("Beat assessment")).toContainText("Above threshold");
+  await navigate(page, "Reports");
+  await expect(page.getByRole("heading", { name: "Selected beat report" })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PDF" }).click();
+  expect((await download).suggestedFilename()).toBe("pulsewatcher-research.pdf");
+  await navigate(page, "Session history");
   await page.getByRole("button", { name: "Clear history" }).click();
   await expect(page.getByRole("heading", { name: "No analyses in this session" })).toBeVisible();
-  expect(consoleErrors).toEqual([]);
 });
 
 test("upload validation, keyboard dismissal, real beat upload and model change", async ({ page, request }) => {
@@ -80,18 +157,29 @@ test("annotated recording upload exposes beat navigation and RR timing", async (
   await expect(page.getByText("60.0 bpm")).toBeVisible();
   await page.getByLabel("Recording beat").selectOption("1");
   await expect(page.getByText("Annotated CSV · Source sample 453")).toBeVisible();
+  await navigate(page, "Reports");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PDF" }).click();
+  expect((await download).suggestedFilename()).toBe("pulsewatcher-research.pdf");
 });
 
-test("responsive light and dark views pass automated accessibility checks", async ({ page }) => {
+test("responsive views, collapsible navigation and accessibility checks", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await ready(page);
-  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Use dark theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const scan = () => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect((await scan()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Collapse navigation" }).click();
+  await expect(page.getByRole("button", { name: "Expand navigation" })).toHaveAttribute("aria-expanded", "false");
+  await navigate(page, "Explainability");
+  await expect(page.getByRole("heading", { name: "Residual heatmap" })).toBeVisible();
+  expect((await scan()).violations).toEqual([]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Use light theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  await page.getByRole("link", { name: "Model evaluation" }).click();
+  await navigate(page, "Model evaluation");
   await expect(page.getByRole("heading", { name: "Confusion matrix" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
+  expect((await scan()).violations).toEqual([]);
 });

@@ -35,6 +35,7 @@ export type Study = {
   artifacts: Record<ModelKey, { threshold: number; seed: number; bytes: number }>;
   models: Record<ModelKey, ModelResult>;
   threshold_percentile: number;
+  reference_distribution: Record<ModelKey, { edges: number[]; counts: number[] }>;
   demo: Record<Group, number>;
 };
 
@@ -67,6 +68,7 @@ export type Analysis = {
     median_bpm: number | null;
     duration_s: number;
     input_rate: number;
+    model_rate: number;
     marked_peaks: number;
   } | null;
   beats: Beat[];

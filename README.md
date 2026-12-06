@@ -1,211 +1,117 @@
 ---
 title: PulseWatcher
-emoji: 🫀
-colorFrom: red
-colorTo: blue
-sdk: streamlit
-sdk_version: "1.32.0"
-app_file: dashboard/app.py
+emoji: 📈
+colorFrom: indigo
+colorTo: purple
+sdk: docker
+app_port: 7860
 pinned: false
 ---
 
-# 🫀 PulseWatcher — ECG Anomaly Detection System
-<p align="center">
-  <img src="https://img.shields.io/badge/Model-LSTM%20Autoencoder-00d4ff?style=for-the-badge&logo=pytorch&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Dataset-MIT--BIH%20Arrhythmia-00e87a?style=for-the-badge"/>
-  <img src="https://img.shields.io/badge/Framework-PyTorch-ee4c2c?style=for-the-badge&logo=pytorch&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Dashboard-Streamlit-ff4b4b?style=for-the-badge&logo=streamlit&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Deployed-Hugging%20Face-ffb020?style=for-the-badge&logo=huggingface&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Type-Unsupervised-b060ff?style=for-the-badge"/>
-</p>
+# PulseWatcher
 
-<p align="center">
-  Real-time ECG anomaly detection using an LSTM Autoencoder trained <strong>exclusively on normal heartbeats</strong>.<br/>
-  Anomalies are detected through reconstruction error — no anomaly labels required during training.
-</p>
+PulseWatcher is an ECG morphology research workspace. It compares an observed beat with a model reconstruction, shows the samples with the largest residuals, and lets researchers review results against thresholds established on a separate validation cohort. The release is designed for education and research.
 
-<p align="center">
-  <a href="https://huggingface.co/spaces/shivams496/Pulsewatcher">
-    <img src="https://img.shields.io/badge/🌐%20Live%20Demo-Hugging%20Face%20Spaces-yellow?style=for-the-badge"/>
-  </a>
-</p>
+[![Verify PulseWatcher](https://github.com/shivams496/PulseWatcher/actions/workflows/verify.yml/badge.svg)](https://github.com/shivams496/PulseWatcher/actions/workflows/verify.yml)
 
----
+![PulseWatcher signal workspace with a real MIT-BIH beat](docs/screenshots/workspace-desktop.png)
 
-## How It Works
+[Dark evaluation view](docs/screenshots/evaluation-dark.png) · [Tablet workspace](docs/screenshots/workspace-tablet.png) · [Mobile workspace](docs/screenshots/workspace-mobile.png) · [Upload dialog](docs/screenshots/upload.png) · [Example research report](docs/screenshots/research-report.pdf)
 
-```
-MIT-BIH Dataset (PhysioNet)
-        │
-        ▼
-Beat Segmentation + Normalisation
-  (187 timesteps, min-max normalised per beat)
-        │
-        ▼
-LSTM Encoder → Latent Space (64 units) → LSTM Decoder
-        │
-        ▼
-Reconstruction Error (MSE per timestep)
-        │
-        ▼
-Threshold (82nd percentile of normal train errors)
-        │
-   ┌────┴────┐
-   ▼         ▼
-NORMAL    ANOMALY
+## Workspace
+
+- Browse labeled, held-out MIT-BIH examples and switch among the LSTM, CNN and PCA reconstruction models.
+- Inspect aligned observed and reconstructed waveforms, zoom around a sample, and explore sample-level squared error. Simulated replay reveals a completed analysis progressively.
+- Upload an isolated beat or an annotated recording as CSV. Reviewed R peaks support multi-beat navigation and RR timing. Uploads and report generation run in memory, and the browser keeps session history until reload or close.
+- View ROC and precision–recall curves, the confusion matrix, annotation-level results, and a validation-only threshold explorer. Export an individual beat assessment as a vector PDF.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[Versioned PhysioNet records] --> B[Subject-disjoint preparation]
+    B --> C[Fit and calibrate]
+    C --> D[Held-out and external evaluation]
+    D --> E[Versioned artifacts and metrics]
+    F[React and TypeScript workspace] <--> G[FastAPI]
+    G --> H[CPU reconstruction engine]
+    E --> H
+    G --> I[In-memory PDF renderer]
 ```
 
-**Key insight:** The model never sees anomalous beats during training. It learns only what *normal* looks like. When an anomalous beat is fed in, reconstruction fails — the error spike is the detection signal.
+The UI uses React, TypeScript, Tailwind CSS, and shadcn-style components backed by Radix primitives. FastAPI serves the built frontend and JSON endpoints from one origin. The model engine uses a fixed 187-sample interface for the LSTM and CNN autoencoders and the PCA reconstruction model. Releasing verified weights and metrics separately from runtime code keeps training dependencies out of the CPU image.
 
----
+## Data and results
 
-## Results
+MIT-BIH data came from PhysioNet version 1.0.0. The versioned manifest records source checksums, records, annotation counts, and exclusions. The partitions contain **16 training, 6 validation, and 21 test subjects**. Records 201 and 202 belong to the same person and stay in validation. The pipeline pairs MLII with expert fiducial annotations, extracts 187 samples centered on each accepted beat, and normalizes each beat independently. Literal N beats are the only examples used for fitting. The evaluation groups S, V, and F form the positive class.
 
-### Model Performance (82nd Percentile Threshold)
+| Model, seed 17 | Avg. precision | ROC-AUC | Precision | Sensitivity | Specificity | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| LSTM autoencoder | **0.485** | 0.682 | **28.1%** | 57.5% | 81.3% | **0.378** |
+| 1D CNN autoencoder | 0.145 | 0.489 | 25.7% | 16.5% | **93.9%** | 0.201 |
+| PCA reconstruction | 0.313 | **0.806** | 22.6% | **78.4%** | 65.9% | 0.351 |
 
-| Metric | Score |
-|--------|:-----:|
-| Precision | **89.82%** |
-| Recall | **71.35%** |
-| F1 Score | **79.53%** |
-| ROC-AUC | **0.8678** |
+These results cover 47,555 MIT-BIH beats, of which 5,370 are positive. Thresholds come from the 95th percentile of validation reference errors and were frozen before testing. The LSTM stays the workspace default. PCA led validation but had lower held-out average precision and substantially lower specificity on the external INCART subset. The result files include seed-by-seed variation, subject-bootstrap intervals, noise stress tests and CPU latency. [Full research report](docs/research-report.md), [study results](artifacts/study.json), [original audit](docs/audit.md).
 
-The threshold is set at the 82nd percentile of normal training errors — chosen for the best F1 balance between catching anomalies and keeping false alarms low. The optimal operating point is a **clinical decision**: a cardiac ICU may favour higher recall; a general screening setting may favour higher precision.
+Dataset terms and documentation are available from [MIT-BIH Arrhythmia Database](https://physionet.org/content/mitdb/1.0.0/), [St. Petersburg INCART Arrhythmia Database](https://physionet.org/content/incartdb/1.0.0/), and [WFDB annotation definitions](https://physionet.org/physiotools/wag/annot-5.htm). PhysioNet lists both datasets under the Open Data Commons Attribution License v1.0. The bundled samples are normalized excerpts of MIT-BIH and retain the source record and annotation. The reference-protocol lineage follows [de Chazal, O'Dwyer and Reilly](https://doi.org/10.1109/TBME.2004.827359), with the paired-subject correction and an explicit validation partition.
 
-### Model Comparison (same test set, same threshold logic)
+## Run locally
 
-| Model | Precision | Recall | F1 | AUC |
-|-------|:---------:|:------:|:--:|:---:|
-| **LSTM Autoencoder (ours)** | **89.82%** | **71.35%** | **79.53%** | **0.8678** |
-| 1D CNN Autoencoder | 73.77% | 28.35% | 40.96% | 0.6737 |
-
-LSTM wins across every metric. ECG beats are temporal sequences with known structure (P→QRS→T) — LSTM's sequential memory is a natural fit. CNN treats the signal as a spatial pattern and loses the temporal ordering that makes arrhythmias detectable.
-
----
-
-## Dashboard Features
-
-| Feature | Description |
-|---------|-------------|
-| **Live ECG Simulation** | Beat-by-beat streaming with `st.empty()` loop. Anomaly score bar updates in real time. |
-| **Explainability Heatmap** | ECG waveform colour-coded by reconstruction error: cyan (low) → amber (mid) → crimson (high). |
-| **CSV / ECG Upload** | Upload any ECG signal. Auto-normalises, resamples to 187 pts, runs inference instantly. |
-| **PDF Report** | One-click dark-themed clinical PDF: beat class, error, anomaly score, top-5 error timesteps. |
-| **Dynamic Metrics** | All metrics loaded live from `models/metrics.json` — no hardcoded strings. |
-
----
-
-## Model Details
-
-- **Architecture:** LSTM Autoencoder (encoder-decoder)
-- **Hidden units:** 64
-- **Parameters:** ~110K
-- **Input shape:** `(N, 187, 1)`
-- **Training:** Normal beats only (unsupervised)
-- **Inference:** <5ms per beat on CPU
-
-**Why unsupervised?** In clinical settings, labelled anomaly data is rare and expensive. Training on normal beats only allows the model to generalise to anomaly types it has never seen, as long as they deviate from normal morphology.
-
----
-
-## Project Structure
-
-```
-ecg-anomaly-detection/
-├── dashboard/
-│   └── app.py              # Streamlit dashboard (all features)
-├── src/
-│   ├── model.py            # LSTM Autoencoder architecture
-│   ├── train.py            # Training loop
-│   ├── evaluate.py         # Threshold sweep + metrics
-│   ├── cnn_autoencoder.py  # CNN baseline model
-│   └── benchmark.py        # Model comparison script
-├── models/
-│   ├── lstm_autoencoder.pt # Trained LSTM weights
-│   ├── threshold.npy       # Optimal threshold (82nd percentile)
-│   ├── train_errors.npy    # Training reconstruction errors
-│   ├── metrics.json        # Live metrics for dashboard
-│   └── benchmark.json      # LSTM vs CNN comparison results
-├── requirements.txt
-└── README.md
-```
-
----
-
-## Setup
+Use Python 3.12, [uv](https://docs.astral.sh/uv/), and Node.js 22.12 or newer. The image and CI use Linux x86-64 and Node 24.
 
 ```bash
-git clone https://github.com/shivams496/ecg-anomaly-detection
-cd ecg-anomaly-detection
-pip install -r requirements.txt
+uv sync --locked --no-dev
+npm ci --prefix frontend
+npm run build --prefix frontend
+uv run --no-sync python app.py
 ```
 
-**Start the dashboard:**
+Open http://localhost:7860. Set `PORT` to use another port. For frontend development, keep the API on 7860 and run `npm run dev --prefix frontend`.
+
+### CSV inputs
+
+- **Isolated beat**. Supply one numeric column with 10–4,096 samples and optional `ecg` header. Use a pre-centered beat. The normalized sample axis has no physical timing.
+- **Annotated recording**. Supply UTF-8 `ecg,peak` CSV with reviewed R peaks marked `1` and other rows marked `0`. Provide the actual sample rate between 100 and 1,000 Hz. The application extracts and analyzes valid centered windows and derives RR intervals from the supplied markers. Use at most 60,000 samples and 200 marked beats.
+- The upload limit is 2 MiB. Use de-identified research data. Use the waveform and RR data in a PDF only when the report's intended audience can access that recording.
+
+### Docker and Hugging Face Spaces
+
 ```bash
-streamlit run dashboard/app.py
+docker build -t pulsewatcher .
+docker run --rm --cpus=2 --memory=16g -p 7860:7860 pulsewatcher
 ```
 
-**Run threshold sweep (optional — results already saved):**
+The Docker SDK metadata and port 7860 match Hugging Face Spaces requirements. See the [CPU deployment and rollback procedure](docs/deployment.md) for staging and smoke checks. The existing Streamlit Space is a separate deployment.
+
+## Reproduce the study
+
 ```bash
-python -m src.evaluate
+uv sync --locked --group research
+uv run --no-sync python -m research.dataset --raw research-data/mitdb --output research-data/prepared
+uv run --no-sync python -m research.dataset --external --raw research-data/incart --output research-data/prepared
+uv run --no-sync python -m research.study fit --data research-data/prepared --runs research-data/runs --models lstm
+uv run --no-sync python -m research.study fit --data research-data/prepared --runs research-data/runs --models cnn pca
+uv run --no-sync python -m research.study finalize --data research-data/prepared --runs research-data/runs --external --output research-data/reproduced
 ```
 
-**Run model benchmark:**
+The fitting commands read training and validation files. Finalization writes the selection and threshold policy before opening either holdout. Compare metrics and split hashes rather than model archive byte streams or wall-clock timings across different CPU and library versions.
+
+### Verification
+
 ```bash
-python -m src.benchmark
+uv run --no-sync pytest -q
+PORT=3000 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --no-sync python app.py
 ```
 
----
+In a second terminal, use the built frontend and running API.
 
-## Dataset
+```bash
+npx --prefix frontend playwright install chromium
+npm test --prefix frontend
+```
 
-[MIT-BIH Arrhythmia Dataset](https://physionet.org/content/mitdb/1.0.0/) via PhysioNet.
+The suite covers split checks, alignment, parsing, model outputs, checksum rejection, upload size boundaries, PDF generation, keyboard interactions, and end-to-end accessibility checks. The GitHub workflow also builds and smoke-tests the CPU container.
 
-| Split | Normal | Anomaly |
-|-------|-------:|--------:|
-| Train | 59,816 | — |
-| Test  | 14,955 | 33,308 |
+## Research scope
 
-48 recordings · 30 min each · 360 Hz · 47 patients · 15+ arrhythmia classes
-
----
-
-## Known Limitations
-
-1. **Single-beat classification only** — rhythm-level disorders (e.g. AFib) require inter-beat interval (RR) analysis, not just beat morphology.
-2. **MIT-BIH distribution** — trained on Holter monitor recordings. Signals from different device types or electrode placements may need threshold recalibration.
-3. **Unusual-but-benign beats** — patients with non-standard baseline ECGs may generate higher reconstruction errors without true pathology.
-4. **Not FDA/CE approved** — for research and educational use only.
-
----
-
-## Future Work
-
-- [ ] RR interval analysis for rhythm-level anomaly detection (AFib, heart block)
-- [ ] Multi-lead ECG support (currently single-lead)
-- [ ] Patient-specific threshold calibration
-- [ ] HL7/FHIR integration for hospital data pipelines
-- [ ] Transformer autoencoder ablation study
-
----
-
-## Interview Q&A
-
-**"Why LSTM over Transformer?"**
-MIT-BIH beats are 187 timesteps — short structured sequences with known temporal order (P→QRS→T). Transformers excel at long sequences with long-range dependencies. LSTM captures within-beat temporal structure naturally. The benchmark confirms it: LSTM F1 79% vs CNN F1 41%.
-
-**"Why this threshold?"**
-The threshold is a clinical tuning parameter set at the 82nd percentile of normal training errors. This yields the best F1 score — balancing anomaly detection sensitivity with false alarm rate. The right operating point shifts based on clinical context: a cardiac ICU may want higher recall; a general ward may prefer higher precision.
-
-**"How would this run in a hospital?"**
-<5ms inference on CPU. Dockerised. Threshold adjustable per cohort without retraining. The Hugging Face deployment proves it runs without a GPU.
-
----
-
-## Tech Stack
-
-`Python` · `PyTorch` · `Streamlit` · `NumPy` · `SciPy` · `scikit-learn` · `ReportLab` · `Pandas` · `WFDB`
-
----
-
-*B.Tech Final Year Project — ECG Anomaly Detection*
+AP depends on positive prevalence and the cohorts differ in population and acquisition. The small validation cohort and wide subject-bootstrap intervals limit generalization. Reconstruction error describes waveform mismatch and the percentile ranks that error against validation reference beats. Timing reflects reviewed CSV markers. PulseWatcher is a research and educational prototype without clinical validation. The [research report](docs/research-report.md) explains the evidence and remaining work for rhythm, quality, and multi-lead models.

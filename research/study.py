@@ -19,12 +19,10 @@ from sklearn.metrics import average_precision_score, precision_recall_curve, roc
 from threadpoolctl import threadpool_limits
 import torch
 
+from pulsewatcher.models import MODEL_NAMES as MODELS, network, reconstructor
 from pulsewatcher.signal import WINDOW, normalize
 from research.dataset import BEAT_GROUPS
-from src.cnn_autoencoder import CNNAutoencoder
-from src.model import LSTMAutoencoder
 
-MODELS = {"lstm": "LSTM autoencoder", "cnn": "1D CNN autoencoder", "pca": "PCA reconstruction"}
 SEEDS = (17, 43, 71)
 EPOCHS = 6
 TRAIN_LIMIT = 8192
@@ -40,26 +38,6 @@ def load(directory, name):
 
 def targets(data):
     return np.array([BEAT_GROUPS[symbol] != "N" for symbol in data["symbol"]])
-
-
-def network(key):
-    return {"lstm": LSTMAutoencoder, "cnn": CNNAutoencoder}[key]()
-
-
-def reconstructor(key, path):
-    if key == "pca":
-        with np.load(path, allow_pickle=False) as data:
-            mean, components = data["mean"], data["components"]
-        return lambda x: (x - mean) @ components.T @ components + mean
-    model = network(key)
-    model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
-    model.eval()
-
-    @torch.inference_mode()
-    def reconstruct(x):
-        return model(torch.from_numpy(x[:, :, None])).numpy()[:, :, 0]
-
-    return reconstruct
 
 
 def errors(reconstruct, x):
@@ -212,14 +190,27 @@ def fit_candidates(args):
 def finalize(args):
     trials = {k: json.loads((args.runs / f"{k}.json").read_text()) for k in MODELS}
     # Selection uses only validation AP, before the held-out files are loaded.
-    rank = sorted(trials, key=lambda k: -np.mean([v["validation"]["ap"] for v in trials[k]]))
+    validation_ap = {k: float(np.mean([v["validation"]["ap"] for v in trial]))
+                     for k, trial in trials.items()}
+    rank = sorted(trials, key=lambda k: -validation_ap[k])
+    selected = rank[0] if validation_ap[rank[0]] >= validation_ap["lstm"] + .01 else "lstm"
     deployed_seed = SEEDS[0]  # Fixed independently of validation and test scores.
+    save(args.output / "selection.json", {
+        "selected": selected, "deployed_seed": deployed_seed, "validation_ap": validation_ap,
+        "rule": "Highest mean validation AP if at least 0.01 above LSTM; otherwise retain LSTM.",
+        "threshold_percentile": PERCENTILE, "thresholds": {
+            k: {trial["seed"]: trial["validation"]["threshold"] for trial in values}
+            for k, values in trials.items()
+        },
+    })
+    val = load(args.data, "validation")
+    val_normal = val["x"][~targets(val)]
     test = load(args.data, "test")
     external = load(args.data, "external") if args.external else None
     for split in ("train", "validation"):
         assert set(load(args.data, split)["subject"]).isdisjoint(test["subject"])
     y = targets(test)
-    artifacts, results = {}, {}
+    artifacts, results, references = {}, {}, {}
     perturbations = perturb(test["x"])
     for key in MODELS:
         for trial in trials[key]:
@@ -234,6 +225,7 @@ def finalize(args):
             destination = args.output / path.name
             destination.write_bytes(path.read_bytes())
             digest = hashlib.sha256(destination.read_bytes()).hexdigest()
+            references[key] = np.sort(errors(reconstruct, val_normal))
             artifacts[key] = {"file": destination.name, "sha256": digest,
                               "threshold": threshold, "seed": seed, "bytes": destination.stat().st_size}
             results[key] = {"name": MODELS[key], "seeds": trials[key], "test": trial["test"],
@@ -251,7 +243,7 @@ def finalize(args):
     if external is not None:
         save(args.output / "external.json", json.loads((args.data / "external.json").read_text()))
     save(args.output / "study.json", {
-        "version": "mitbih-patient-v1", "default": rank[0], "validation_rank": rank,
+        "version": "mitbih-patient-v1", "validation_candidate": selected, "validation_rank": rank,
         "threshold_percentile": PERCENTILE, "seeds": SEEDS, "epochs": EPOCHS,
         "test_size": len(y), "test_positive": int(y.sum()),
         "patients": {name: len({r["subject"] for r in split["records"].values()})
@@ -263,9 +255,19 @@ def finalize(args):
                         "threads": torch.get_num_threads()},
         "artifacts": artifacts, "models": results,
     })
+    np.savez_compressed(args.output / "reference.npz", **references)
     # First 100 reference and positive test beats, in original record order.
     sample_indices = np.concatenate((np.flatnonzero(~y)[:100], np.flatnonzero(y)[:100]))
-    np.savez_compressed(args.output / "demo.npz", **{k: test[k][sample_indices] for k in test})
+    np.savez_compressed(args.output / "demo.npz",
+                        **{k: test[k][sample_indices] for k in test},
+                        positive=y[sample_indices])
+    filenames = ["study.json", "dataset.json", "demo.npz", "reference.npz", "selection.json"]
+    if external is not None:
+        filenames.append("external.json")
+    filenames.extend(a["file"] for a in artifacts.values())
+    save(args.output / "integrity.json", {
+        name: hashlib.sha256((args.output / name).read_bytes()).hexdigest() for name in filenames
+    })
 
 
 def main():

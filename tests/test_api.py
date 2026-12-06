@@ -36,6 +36,16 @@ def test_research_catalog_and_artifacts(client):
         assert row["external"]["threshold"] == result["threshold"]
 
 
+def test_reference_distribution_uses_the_frozen_validation_artifact(client):
+    study = client.get("/api/study").json()
+    with np.load(ROOT / "artifacts/reference.npz", allow_pickle=False) as reference:
+        for model, distribution in study["reference_distribution"].items():
+            counts, edges = np.histogram(reference[model], bins=32)
+            assert distribution["counts"] == counts.tolist()
+            assert distribution["edges"] == edges.tolist()
+            assert sum(counts) == len(reference[model])
+
+
 @pytest.mark.parametrize("model", ["lstm", "cnn", "pca"])
 def test_inference_residual_consistency(client, model):
     response = client.get(f"/api/examples/reference/0?model={model}")

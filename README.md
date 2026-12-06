@@ -1,7 +1,7 @@
 ---
 title: PulseWatcher
 emoji: 📈
-colorFrom: indigo
+colorFrom: blue
 colorTo: purple
 sdk: docker
 app_port: 7860
@@ -14,16 +14,16 @@ PulseWatcher is an ECG morphology research workspace. It compares an observed be
 
 [![Verify PulseWatcher](https://github.com/shivams496/PulseWatcher/actions/workflows/verify.yml/badge.svg)](https://github.com/shivams496/PulseWatcher/actions/workflows/verify.yml)
 
-![PulseWatcher signal workspace with a real MIT-BIH beat](docs/screenshots/workspace-desktop.png)
+![PulseWatcher workstation showing a real MIT-BIH ECG beat](docs/screenshots/workspace-desktop.png)
 
-[Dark evaluation view](docs/screenshots/evaluation-dark.png) · [Tablet workspace](docs/screenshots/workspace-tablet.png) · [Mobile workspace](docs/screenshots/workspace-mobile.png) · [Upload dialog](docs/screenshots/upload.png) · [Example research report](docs/screenshots/research-report.pdf)
+[Evaluation](docs/screenshots/evaluation-dark.png) · [Explainability](docs/screenshots/workstation-explainability.png) · [Simulation](docs/screenshots/workstation-simulation.png) · [Tablet](docs/screenshots/workspace-tablet.png) · [Mobile](docs/screenshots/workspace-mobile.png) · [Example PDF](docs/screenshots/research-report.pdf) · [Before and after](docs/workstation.md)
 
 ## Workspace
 
 - Browse labeled, held-out MIT-BIH examples and switch among the LSTM, CNN and PCA reconstruction models.
-- Inspect aligned observed and reconstructed waveforms, zoom around a sample, and explore sample-level squared error. Simulated replay reveals a completed analysis progressively.
-- Upload an isolated beat or an annotated recording as CSV. Reviewed R peaks support multi-beat navigation and RR timing. Uploads and report generation run in memory, and the browser keeps session history until reload or close.
-- View ROC and precision–recall curves, the confusion matrix, annotation-level results, and a validation-only threshold explorer. Export an individual beat assessment as a vector PDF.
+- Inspect aligned observed and reconstructed waveforms with a crosshair, zoom, pan, and a linked residual heatmap. Live Simulation offers playback speed, pause, resume and reset, then reveals the saved full-beat assessment.
+- Upload an isolated beat or an annotated recording as CSV. Reviewed R peaks support multi-beat navigation and RR timing. Search this tab’s session history and reopen past analyses or reports. Uploads and PDF generation run in memory.
+- View ROC and precision–recall curves, the confusion matrix, annotation-level results, and the reference error distribution with a validation-only threshold explorer. Export an individual beat assessment as a vector PDF.
 
 ## Architecture
 

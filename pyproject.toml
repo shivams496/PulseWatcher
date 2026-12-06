@@ -1,0 +1,35 @@
+[project]
+name = "pulsewatcher"
+version = "1.0.0"
+description = "ECG morphology reconstruction research workspace"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi==0.165.2",
+  "numpy==2.3.5",
+  "reportlab==4.4.9",
+  "scipy==1.17.0",
+  "torch==2.15.0+cpu; sys_platform == 'linux' or sys_platform == 'win32'",
+  "torch==2.15.0; sys_platform == 'darwin'",
+  "uvicorn==0.50.0",
+]
+
+[dependency-groups]
+research = ["scikit-learn==1.8.0", "threadpoolctl==3.6.0", "wfdb==4.3.1"]
+dev = ["httpx==0.28.1", "pytest==9.2.0"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = [
+  { index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

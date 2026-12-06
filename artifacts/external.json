@@ -1,0 +1,164 @@
+{
+  "source": "incartdb/1.0.0",
+  "hashes": {
+    "I01.hea": "734b7a5416377b45b0a947f7a44a9e151b9591b9c933aa48b5e427a18361718e",
+    "I01.dat": "101f884d41f9e28a381bcfb90f706da907d34383ce7d799cbb13ff985757f061",
+    "I01.atr": "950fda1d165ca1670d847e2dfa893da75590785c1a6d277653cb909e75e31950",
+    "I02.hea": "59f3c58ec5af13a3500c726cd7fbb25e63d1558d6a03b0d05e2faa4a58e7090a",
+    "I02.dat": "63415c543f8641cdc03a92af09a2e041a8eac0056595f1448e926cc749e99471",
+    "I02.atr": "041f9b25f92ebce30a5ae2826c37c2b3d43eda5980583dcf62a6fbcb1e3166e7",
+    "I03.hea": "1cb52b21056590e3ebb4e89882da4011065ac2b9493520f799109f13ef8c2c70",
+    "I03.dat": "5d40077d3f11fa6029b7b0d889997f7ed8ff953d668ac3b1d799cd383c2120f8",
+    "I03.atr": "8c242de60d1b7c6b8297a9b06bd0758fbeff3a35b23e0be34c33918489c92967",
+    "I04.hea": "dda6d1bbbacf86b69c8a7c62d650a95dcd90eaee4b118570edfc7760418c4cc1",
+    "I04.dat": "caa43ababdc17f7a6e758b7dcc1b2140c11f9257d3d67a686b03bb5c96a3159b",
+    "I04.atr": "229c7d199311531998d385be034696c21e4594efc93356791aa61f2f244ca1c2",
+    "I05.hea": "1c25305ce083841b85136f1682d60381880c4109c5316066ae5c8f35e40162c2",
+    "I05.dat": "e2fd0d9d723e940b371fdee4a7936c45be6b64a67e036b6f88c1c1f6ad3b7df3",
+    "I05.atr": "90283f40ccf0c5c921bba8dd699dc943d57bbeaa1bcee003aab3abca450fb14b",
+    "I06.hea": "d493d80dc80fb8fb85b1cbc6865182e5628ee774891607e2d1ad44d11bd6e03c",
+    "I06.dat": "e25c67410e6e376b523e961f191b0fb2f82c90f489aae39d475f36ac41d3a643",
+    "I06.atr": "369c9ae509f88fdd373bdcfdccbfcf1c2873e5b4f704c0937d0c04e193f6d287",
+    "I07.hea": "36d46773eb9d49d189bdfcaa79c7c738956732619f056a6521c772c7af3ff877",
+    "I07.dat": "8f3d49d724f9586e771604e657dabaebbb7b4e1c8e5183473da20e1205ce266b",
+    "I07.atr": "db03e7678ae850d9e3850de6cbd91dcf510a4bb5266d092af0b19c0b9ba5b01d",
+    "I08.hea": "894685a526257fc568ca0703d5dbbf48627e058dc1de1afb24293184ab4810e5",
+    "I08.dat": "fc046a96e339e9f5cc6d96325a042fee9d9e69424c71a50d506dafa755fc8ffb",
+    "I08.atr": "7caba653d33e45628bf106a12d682edf8529ec1252489a9d9050054599998fae",
+    "I09.hea": "6d7d49b06ca1dc47e7a643b53066bbc05c7d187ca490b01234c4a79917210423",
+    "I09.dat": "42f035b369d56798a5eadec6b9739b6ef71d8850b0dda77c432e8c75ef30856a",
+    "I09.atr": "428895f5f28a042bd8f19bbf80dbfd7c4401c4d59606c52ec36bb547473b884a",
+    "I10.hea": "1b39c97d3f4e4a2669d5e9caf40b1d72f2e9833069023d03d8dc7d98f8f92f87",
+    "I10.dat": "a4d70bae40833850ae7699f7ed71c922aee8dec702a402cfee1057fdab2be32c",
+    "I10.atr": "c58b7e57a82bca0389cd7ba07103beb8a2c2c9a59786227e7232c133cd954cd0",
+    "I11.hea": "6f9e22584061a0728d7dcaeb8d907f6736cab58d1e047d74144739193048ae9c",
+    "I11.dat": "77376f50a7339c8877edc112fada4df45d97f846fa8990739cd2020e543db178",
+    "I11.atr": "4a5148a975972f0808ad80c17dbe145074f7bed8112aa83d4f757d66fd012f5f",
+    "I12.hea": "1439ee5e899748b882997c157f4f8a597d1987250b1b55b8f48360e426b211d1",
+    "I12.dat": "8e5f1946364b01a6308e3dfca5839795f274a152285266be0e0228cbfdcea765",
+    "I12.atr": "dc7ecebae64e5a205501e51ad6ee8457cef7cdf5d2892f789a700f337fc12322",
+    "I13.hea": "10cd2d58b1693266a3a3efa077fed1389201e666d8345e3d23c8e1b0232c461d",
+    "I13.dat": "e00ebdd32ddf660e0785d09b7e9bf713adc5f6e9a906e795e38fec8c5d771f7d",
+    "I13.atr": "710cdd70ec1765b8a10f82a584bd48ac3ca0bee88bdc527a547042c136c970a8",
+    "I14.hea": "e3b1e932207f0dee874bdf95209a17197e62b4d7be38fc19b319db48324102a0",
+    "I14.dat": "e82b3ec1c770359ee6f1c5b34f0ccedd28b4741feba0375f29c841e9bc885510",
+    "I14.atr": "90801c0ef87fa543862feef531c1664cd617fd124bce2f5c997f621cd65f4ae5",
+    "I15.hea": "f690411552810ffb4bdc3e8459cfd85132bd72e6c0c770691f0a76696e4bae25",
+    "I15.dat": "9c1f62447f60d3a052968ff01ac55809fce894b26e10ce9ce6c46325fb13cf5e",
+    "I15.atr": "cbcdda2d1bf92ec844dc858c21b2cefaa6deccf6875bac175bbb772849a38e15",
+    "I16.hea": "b5db0fe974ca3a00d16a442bd6bb8cf86250e69a5e23ea0db885ecd7a7dc6df1",
+    "I16.dat": "406c55d22cd2d3a902297aca25d6ddfd05e592f09a2f196f904e4202b829b42f",
+    "I16.atr": "b5d895fc53c24312e999b8821d1e1fba55f2e8ae4bb87620715cc4fcd179290c",
+    "I17.hea": "d5d4cd8f6940cbf224379fe2f1bd8374be874763d6a8fc8e7e2ad41ff40510cc",
+    "I17.dat": "c639402563bf012d48b4cfe7b919f9656ec8ea123172dcacf4e3fad7ae34373a",
+    "I17.atr": "c94cd80e5a4e1ae991391f1e4347380652e3263359ca02203ce02e5e090fee8d"
+  },
+  "records": {
+    "I01": {
+      "subject": "1",
+      "rate": 257,
+      "lead": "II",
+      "count": 2757
+    },
+    "I02": {
+      "subject": "1",
+      "rate": 257,
+      "lead": "II",
+      "count": 2673
+    },
+    "I03": {
+      "subject": "2",
+      "rate": 257,
+      "lead": "II",
+      "count": 2451
+    },
+    "I04": {
+      "subject": "2",
+      "rate": 257,
+      "lead": "II",
+      "count": 2423
+    },
+    "I05": {
+      "subject": "2",
+      "rate": 257,
+      "lead": "II",
+      "count": 1776
+    },
+    "I06": {
+      "subject": "3",
+      "rate": 257,
+      "lead": "II",
+      "count": 2493
+    },
+    "I07": {
+      "subject": "3",
+      "rate": 257,
+      "lead": "II",
+      "count": 2705
+    },
+    "I08": {
+      "subject": "4",
+      "rate": 257,
+      "lead": "II",
+      "count": 2129
+    },
+    "I09": {
+      "subject": "5",
+      "rate": 257,
+      "lead": "II",
+      "count": 2996
+    },
+    "I10": {
+      "subject": "5",
+      "rate": 257,
+      "lead": "II",
+      "count": 3682
+    },
+    "I11": {
+      "subject": "5",
+      "rate": 257,
+      "lead": "II",
+      "count": 2105
+    },
+    "I12": {
+      "subject": "6",
+      "rate": 257,
+      "lead": "II",
+      "count": 2809
+    },
+    "I13": {
+      "subject": "6",
+      "rate": 257,
+      "lead": "II",
+      "count": 2023
+    },
+    "I14": {
+      "subject": "6",
+      "rate": 257,
+      "lead": "II",
+      "count": 1865
+    },
+    "I15": {
+      "subject": "7",
+      "rate": 257,
+      "lead": "II",
+      "count": 2634
+    },
+    "I16": {
+      "subject": "8",
+      "rate": 257,
+      "lead": "II",
+      "count": 1522
+    },
+    "I17": {
+      "subject": "8",
+      "rate": 257,
+      "lead": "II",
+      "count": 1672
+    }
+  },
+  "excluded": {
+    "invalid_window": 10,
+    "Q": 1
+  }
+}

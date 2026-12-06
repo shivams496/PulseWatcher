@@ -1,0 +1,72 @@
+name: Verify PulseWatcher
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.9"
+          enable-cache: true
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: uv sync --locked --group research
+      - run: uv run --no-sync pytest -q
+      - run: npm ci --prefix frontend --no-fund --no-audit
+      - run: npm run build --prefix frontend
+      - run: npx --prefix frontend playwright install --with-deps chromium
+      - name: Smoke test and browser checks
+        run: |
+          PORT=3000 .venv/bin/python app.py > /tmp/pulsewatcher.log 2>&1 &
+          trap 'kill "$!"' EXIT
+          curl --fail --retry 15 --retry-all-errors --retry-delay 1 http://127.0.0.1:3000/api/health
+          npm test --prefix frontend
+      - name: Check dependency advisories
+        run: |
+          npm audit --prefix frontend --audit-level=high
+          uv export --locked --no-dev --group research --no-hashes --format requirements-txt --output-file /tmp/pulse-deps.txt > /dev/null
+          sed -i 's/torch==2\.15\.0+cpu/torch==2.15.0/' /tmp/pulse-deps.txt
+          uvx --from pip-audit==2.10.1 pip-audit --disable-pip --no-deps -r /tmp/pulse-deps.txt
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: browser-and-server-logs
+          path: |
+            frontend/test-results/
+            /tmp/pulsewatcher.log
+          if-no-files-found: ignore
+
+  cpu-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and smoke test the Spaces image
+        run: |
+          docker build -t pulsewatcher:ci .
+          docker run -d --name pulsewatcher --cpus=2 --memory=16g -p 7860:7860 pulsewatcher:ci
+          trap 'docker logs pulsewatcher; docker rm -f pulsewatcher' EXIT
+          curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:7860/api/health
+          curl --fail -o /tmp/beat.json 'http://127.0.0.1:7860/api/examples/reference/0?model=lstm'
+          curl --fail -o /tmp/report.pdf 'http://127.0.0.1:7860/api/examples/reference/0?model=lstm&report=true'
+          head -c 5 /tmp/report.pdf | grep -q '^%PDF-'

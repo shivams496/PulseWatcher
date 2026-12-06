@@ -1,6 +1,6 @@
 # PulseWatcher workstation redesign
 
-The workstation restores the navy and cyan palette, compact scientific controls, and prominent assessment used by the original PulseWatcher. It uses the React and FastAPI architecture from the patient-disjoint research release.
+The workstation pairs graphite surfaces with sea-glass accents and silver reconstruction traces. It retains the original PulseWatcher’s compact scientific controls and prominent assessment. It uses the React and FastAPI architecture from the patient-disjoint research release.
 
 [Original Streamlit interface](screenshots/legacy-streamlit.png) · [Previous React interface](screenshots/workstation-before.png) · [Current desktop overview](screenshots/workspace-desktop.png) · [Explainability](screenshots/workstation-explainability.png) · [Simulation](screenshots/workstation-simulation.png) · [Evaluation](screenshots/evaluation-dark.png) · [Mobile](screenshots/workspace-mobile.png) · [PDF](screenshots/research-report.pdf)
 

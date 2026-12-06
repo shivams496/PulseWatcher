@@ -39,7 +39,7 @@ jobs:
         run: |
           PORT=3000 .venv/bin/python app.py > /tmp/pulsewatcher.log 2>&1 &
           trap 'kill "$!"' EXIT
-          curl --fail --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/api/health
+          curl --fail --retry 15 --retry-all-errors --retry-delay 1 http://127.0.0.1:3000/api/health
           npm test --prefix frontend
       - name: Check dependency advisories
         run: |
@@ -66,7 +66,7 @@ jobs:
           docker build -t pulsewatcher:ci .
           docker run -d --name pulsewatcher --cpus=2 --memory=16g -p 7860:7860 pulsewatcher:ci
           trap 'docker logs pulsewatcher; docker rm -f pulsewatcher' EXIT
-          curl --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:7860/api/health
+          curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:7860/api/health
           curl --fail -o /tmp/beat.json 'http://127.0.0.1:7860/api/examples/reference/0?model=lstm'
           curl --fail -o /tmp/report.pdf 'http://127.0.0.1:7860/api/examples/reference/0?model=lstm&report=true'
           head -c 5 /tmp/report.pdf | grep -q '^%PDF-'

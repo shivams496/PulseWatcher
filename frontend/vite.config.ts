@@ -5,6 +5,8 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Keep font files same-origin rather than data URLs under the strict CSP.
+  build: { assetsInlineLimit: 0 },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     proxy: { "/api": "http://127.0.0.1:7860" },

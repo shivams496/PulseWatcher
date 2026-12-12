@@ -8,6 +8,7 @@ import { mse, percent } from "../lib/utils";
 import { ErrorPlot, SignalChart } from "./SignalChart";
 import { Assessment, BeatPicker, traceSource } from "./BeatDetails";
 import { Playback } from "./Playback";
+import { HeartExplorer } from "./HeartExplorer";
 import { Button } from "./ui/button";
 
 type Mode = "overview" | "analysis" | "simulation" | "explainability";
@@ -78,7 +79,13 @@ function BeatWorkspace({ mode, result, beatIndex, study, pickBeat }: {
   const peakShare = sum ? peaks.reduce((total, item) => total + item.error, 0) / sum : 0;
 
   return (
-    <div className="workspace-grid">
+    <div className={`workspace-grid ${mode === "overview" ? "overview-grid" : ""}`}>
+      {mode === "overview" && <section className="panel research-metrics span-all" aria-label="Selected beat research metrics">
+        <div><span>Reconstruction MSE</span><strong className="metric-pink">{mse(beat.mse)}</strong><small>Selected beat</small></div>
+        <div><span>Locked threshold</span><strong>{mse(result.threshold)}</strong><small>Validation cohort</small></div>
+        <div><span>Reference percentile</span><strong>{beat.percentile.toFixed(1)}<small>%</small></strong><small>Lower-error reference beats</small></div>
+        <div><span>Held-out AUROC</span><strong>{metrics.auc.toFixed(3)}</strong><small>Model evaluation</small></div>
+      </section>}
       <section className="panel scope-panel" aria-labelledby="trace-title">
         <div className="panel-header">
           <div className="panel-heading">
@@ -97,7 +104,8 @@ function BeatWorkspace({ mode, result, beatIndex, study, pickBeat }: {
           <a href="#explainability"><ScanLine size={15} /> Explain residuals <ArrowUpRight size={13} /></a>
         </div>}
       </section>
-      <Assessment result={result} beatIndex={beatIndex} study={study} />
+      {mode === "overview" && <HeartExplorer />}
+      {mode !== "overview" && <Assessment result={result} beatIndex={beatIndex} study={study} />}
       <section className="panel error-panel" aria-labelledby="error-heading">
         <div className="panel-heading">
           <span className="feature-icon"><Activity size={20} /></span>
@@ -106,7 +114,8 @@ function BeatWorkspace({ mode, result, beatIndex, study, pickBeat }: {
         </div>
         <ErrorPlot beat={beat} cursor={cursor} setCursor={setCursor} heatmap={explainability} />
       </section>
-      {mode === "overview" ? <section className="panel high-panel overview-evaluation">
+      {mode === "overview" && <Assessment result={result} beatIndex={beatIndex} study={study} />}
+      {mode === "overview" ? <section className="panel high-panel overview-evaluation span-all">
         <div className="panel-heading">
           <span className="feature-icon"><FlaskConical size={18} /></span>
           <div><h2>Held-out performance</h2><p>{study.models[result.model].name} · MIT-BIH</p></div>

@@ -256,11 +256,12 @@ export default function App() {
               <Button onClick={() => void exportReport()} disabled={!current || analysisLoading || !!analysisError || reporting} aria-busy={reporting}>
                 <Download size={16} /> {reporting ? "Preparing PDF…" : "Export PDF"}
               </Button>
-              <Button ref={uploadButton} variant="primary" onClick={openUpload} disabled={analysisLoading || reporting}>
+              <Button ref={uploadButton} variant="outline" className="upload-action" onClick={openUpload} disabled={analysisLoading || reporting}>
                 <FileUp size={16} /> Upload ECG
               </Button>
             </div>}
           </div>
+          {hasTrace && <div className="research-notice"><FlaskConical size={16} /><strong>Research only</strong><span>Model outputs describe reconstruction error, not clinical diagnoses.</span></div>}
           {reportError && <p className="inline-error" role="alert">{reportError}</p>}
           {studyError && <div className="panel empty-state" role="alert">
             <span className="feature-icon"><CircleAlert size={23} /></span><h2>Research service unavailable</h2>

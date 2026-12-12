@@ -4,7 +4,15 @@ import { mse, whole } from "../lib/utils";
 
 export function traceSource(result: Analysis, beat: Beat) {
   const { source } = result;
-  if (source.kind === "demo") return `MIT-BIH ${source.record} · MLII · Annotation ${source.annotation}`;
+  if (source.kind === "demo") {
+    // WFDB annotation names describe dataset labels, not model diagnoses.
+    const names: Record<string, string> = {
+      N: "Normal beat", A: "Atrial premature beat", a: "Aberrated atrial premature beat", V: "Premature ventricular contraction",
+    };
+    const symbol = source.annotation ?? "";
+    const annotation = names[symbol] ? `${names[symbol]} (${symbol})` : `Annotation ${symbol || "unavailable"}`;
+    return `MIT-BIH ${source.record} · Lead MLII · ${annotation} (dataset label)`;
+  }
   if (source.kind === "recording") return `Annotated CSV · Source sample ${whole(beat.position)}`;
   return `Single-beat CSV · ${whole(source.samples)} input samples`;
 }
@@ -48,7 +56,7 @@ export function Assessment({ result, beatIndex, study, pending = false }: {
         <div className={`assessment-status ${beat.flagged ? "status-flagged" : "status-reference"}`}>
           {beat.flagged ? <TriangleAlert size={18} /> : <Check size={18} />}
           <div><strong>{beat.flagged ? "Above threshold" : "Within threshold"}</strong>
-            <span>{beat.flagged ? "Model flagged this beat" : "Model retained this beat"}</span></div>
+            <span>{beat.flagged ? "Reconstruction error exceeds the threshold" : "Reconstruction error does not exceed the threshold"}</span></div>
         </div>
         <dl className="assessment-values">
           <div className="assessment-mse"><dt>Reconstruction MSE</dt><dd>{mse(beat.mse)}</dd></div>
@@ -70,7 +78,7 @@ export function Assessment({ result, beatIndex, study, pending = false }: {
         <div className="assessment-rule">
           <strong>Decision basis</strong>
           <p>{delta === 0 ? "The beat error equals the locked threshold." :
-            `The mean across ${beat.residual.length} squared residuals is ${mse(Math.abs(delta))} ${beat.flagged ? "above" : "below"} the locked threshold.`}</p>
+            `Mean squared error is ${mse(Math.abs(delta))} ${beat.flagged ? "above" : "below"} the locked threshold (${beat.residual.length} samples).`}</p>
         </div>
       </>}
       <div className="assessment-foot"><FlaskConical size={15} /> Research use only</div>

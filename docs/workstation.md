@@ -62,3 +62,23 @@ assert get(3001, "/api/study") == study
 - Session history stores up to 60 results with a total of 800 beat windows and 12 MiB of uploaded input in the browser tab. Reloading the tab clears the state. The server processes uploads and generates PDFs in memory.
 - The released artifacts supply beat centers where available. Validated P-wave, QRS complex, and T-wave boundaries are unavailable in this release. The heatmap describes sample-level residuals and the contribution of the highest-error samples.
 - Playback uses an already analyzed beat. It shows the locked assessment at the end of replay. A percentile describes position in the reference error distribution. PulseWatcher is intended for research and education.
+
+## Midnight research studio refinement
+
+The dark workstation uses midnight navy and cobalt signal accents, rose
+reconstructions, and red flagged assessments. The overview presents actual
+selected-beat statistics and a separate rotatable, textured anatomical
+illustration. The illustration is educational, not patient-specific, and
+never derives motion or condition from ECG or model outputs. Its CC0 GLB and
+poster are hosted with the app; WebGL-unavailable devices show a static
+fallback. Asset credit is included in the UI and public asset notice.
+
+Dataset symbols are expanded using the
+[WFDB annotation code definitions](https://physionet.org/physiotools/wpg/wpg_36.htm).
+Assessment copy states the model threshold comparison without implying a
+clinical interpretation. Upload remains available with an outline button,
+decision basis text wraps, and the viewport permits browser zoom.
+
+The existing inference API, thresholds, research artifacts and strict CSP
+remain unchanged. The 3D renderer is lazy-loaded and uses same-origin asset
+bytes, no external CDN and no WASM compilation.

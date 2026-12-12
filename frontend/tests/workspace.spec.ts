@@ -15,7 +15,7 @@ test("sample inspection, linked residuals, zoom and pan", async ({ page, request
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await ready(page);
-  await expect(page.getByText("MIT-BIH 100 · MLII · Annotation N")).toBeVisible();
+  await expect(page.getByText("MIT-BIH 100 · Lead MLII · Normal beat (N) (dataset label)")).toBeVisible();
   const cursor = page.getByRole("slider", { name: "Inspect sample" });
   await cursor.focus();
   await page.keyboard.press("ArrowRight");
@@ -182,4 +182,27 @@ test("responsive views, collapsible navigation and accessibility checks", async 
   await expect(page.getByRole("heading", { name: "Confusion matrix" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   expect((await scan()).violations).toEqual([]);
+});
+
+test("anatomy explorer loads local model without altering the selected beat", async ({ page, request }) => {
+  await ready(page);
+  await expect(page.getByRole("heading", { name: "Cardiac anatomy" })).toBeVisible();
+  const model = await request.get("/heart.glb");
+  expect(model.ok()).toBe(true);
+  expect((await model.body()).subarray(0, 4).toString()).toBe("glTF");
+  const viewer = page.locator(".heart-canvas");
+  const controls = page.getByRole("button", { name: "Zoom in heart" });
+  await expect.poll(async () => (await viewer.getAttribute("data-ready")) === "true"
+    || await page.getByText("3D rendering unavailable on this device.").isVisible()).toBe(true);
+  const previous = await page.getByLabel("Beat assessment").innerText();
+  if (await controls.isEnabled()) {
+    await controls.click();
+    await page.getByRole("button", { name: "Auto rotate" }).click();
+    await expect(page.getByRole("button", { name: "Auto rotate" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Reset heart view" }).click();
+    await expect(page.getByRole("button", { name: "Auto rotate" })).toHaveAttribute("aria-pressed", "false");
+  } else {
+    await expect(page.getByText("3D rendering unavailable on this device.")).toBeVisible();
+  }
+  expect(await page.getByLabel("Beat assessment").innerText()).toBe(previous);
 });

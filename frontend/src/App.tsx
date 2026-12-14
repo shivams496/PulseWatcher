@@ -261,6 +261,18 @@ export default function App() {
               </Button>
             </div>}
           </div>
+          {page === "overview" && <section className="cardiac-hero" aria-labelledby="cardiac-hero-title">
+            <div className="cardiac-hero-copy">
+              <p className="cardiac-hero-kicker">Cardiac signal research</p>
+              <h2 id="cardiac-hero-title">See the signal.<br /><span>Study the rhythm.</span></h2>
+              <p>Explore real ECG research examples, compare model reconstructions and investigate the evidence behind each assessment.</p>
+              <div className="cardiac-hero-actions">
+                <Button onClick={() => goTo("analysis")}>Explore ECG analysis</Button>
+                <Button variant="outline" onClick={() => goTo("evaluation")}>Model evaluation</Button>
+              </div>
+            </div>
+            <img className="cardiac-hero-art" src="/cardiac-hero.webp" alt="" width={1400} height={788} />
+          </section>}
           {hasTrace && <div className="research-notice"><FlaskConical size={16} /><strong>Research only</strong><span>Model outputs describe reconstruction error, not clinical diagnoses.</span></div>}
           {reportError && <p className="inline-error" role="alert">{reportError}</p>}
           {studyError && <div className="panel empty-state" role="alert">

@@ -206,3 +206,17 @@ test("anatomy explorer loads local model without altering the selected beat", as
   }
   expect(await page.getByLabel("Beat assessment").innerText()).toBe(previous);
 });
+
+test("editorial overview links to the existing research tools", async ({ page }) => {
+  await ready(page);
+  await expect(page.getByRole("region", { name: /See the signal/ })).toBeVisible();
+  await expect(page.locator(".cardiac-hero-art")).toHaveJSProperty("complete", true);
+  await expect.poll(() => page.locator(".cardiac-hero-art").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Explore ECG analysis" }).click();
+  await expect(page).toHaveURL(/#analysis$/);
+  await expect(page.getByRole("heading", { name: "Beat reconstruction" })).toBeVisible();
+  await navigate(page, "Overview");
+  await page.getByRole("button", { name: "Model evaluation" }).click();
+  await expect(page).toHaveURL(/#evaluation$/);
+  await expect(page.getByRole("heading", { name: "Model comparison" })).toBeVisible();
+});

@@ -294,7 +294,25 @@ export default function App() {
           {study && page === "reports" && <Reports entry={current} rows={rows} study={study} beatIndex={beatIndex}
             pickBeat={pickBeat} open={(entry) => openEntry(entry, "reports")} loading={analysisLoading}
             reporting={reporting} error={analysisError} exportReport={() => void exportReport()} />}
-          <footer><span>PulseWatcher · ECG morphology research</span><span>Research and education only</span></footer>
+          <footer>
+            <span>PulseWatcher · ECG morphology research</span>
+            <span>Research and education only</span>
+            <span>
+              <a
+                href="https://sitepatent.com/?utm_source=shivams496-pulsewatcher.hf.space&utm_medium=badge"
+                target="_blank"
+                rel="nofollow noopener noreferrer"
+              >
+                <img
+                  src="https://sitepatent.com/api/badge?style=dark"
+                  alt="A SitePatent featured tool"
+                  height="54"
+                  style={{ height: 54, width: "auto" }}
+                />
+              </a>
+              {" (publication pending)"}
+            </span>
+          </footer>
         </main>
       </div>
       {uploadOpen && <UploadDialog onAnalyze={importFile} onClose={() => setUploadOpen(false)}

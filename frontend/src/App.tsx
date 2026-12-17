@@ -304,7 +304,7 @@ export default function App() {
                 rel="nofollow noopener noreferrer"
               >
                 <img
-                  src="https://sitepatent.com/api/badge?style=dark"
+                  src="/sitepatent-badge.svg"
                   alt="A SitePatent featured tool"
                   height="54"
                   style={{ height: 54, width: "auto" }}

@@ -8,14 +8,15 @@ import torch
 
 from src.cnn_autoencoder import CNNAutoencoder
 from src.model import LSTMAutoencoder
+from src.patch_lstm import PatchLSTM
 
 Reconstruct = Callable[[np.ndarray], np.ndarray]
-MODEL_NAMES = {"lstm": "LSTM autoencoder", "cnn": "1D CNN autoencoder",
+MODEL_NAMES = {"patch": "Patch LSTM", "lstm": "LSTM autoencoder", "cnn": "1D CNN autoencoder",
                "pca": "PCA reconstruction"}
 
 
 def network(key: str) -> torch.nn.Module:
-    return {"lstm": LSTMAutoencoder, "cnn": CNNAutoencoder}[key]()
+    return {"lstm": LSTMAutoencoder, "cnn": CNNAutoencoder, "patch": PatchLSTM}[key]()
 
 
 def reconstructor(key: str, path: Path) -> Reconstruct:

@@ -1,3 +1,4 @@
+import { HeartExplorer } from "./HeartExplorer";
 import { AudioWaveform, Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Analysis, Study } from "../lib/api";
@@ -26,7 +27,7 @@ export function Playback({ result, beatIndex, study, pickBeat }: {
     let rendered = -1;
 
     function animate(now: number) {
-      if (previous !== undefined) playhead.current += Math.min(now - previous, 80) * speed * replayRate / 1000;
+      if (previous !== undefined) playhead.current += (now - previous) * speed * replayRate / 1000;
       previous = now;
       const position = Math.min(count - 1, Math.floor(playhead.current));
       if (position !== rendered) {
@@ -90,6 +91,6 @@ export function Playback({ result, beatIndex, study, pickBeat }: {
       </div>
       <p className="note">Playback uses a completed analysis. The assessment is shown once the full beat is visible.</p>
     </section>
-    <Assessment result={result} beatIndex={beatIndex} study={study} pending={status !== "complete"} />
+    <div className="playback-side"><HeartExplorer progress={Math.max(0, sample) / (count - 1)}/><Assessment result={result} beatIndex={beatIndex} study={study} pending={status !== "complete"} /></div>
   </div>;
 }

@@ -8,7 +8,7 @@ type Asset = {
   accessors: { bufferView: number; byteOffset: number; count: number; componentType: number; type: string }[];
   images: { bufferView: number; mimeType: string }[];
 };
-export type HeartControls = { zoom: (factor: number) => void; reset: () => void; rotate: (active: boolean) => void; dispose: () => void };
+export type HeartControls = { motion: (active: boolean, value?: number) => void; zoom: (factor: number) => void; reset: () => void; rotate: (active: boolean) => void; dispose: () => void };
 
 export async function createHeartRenderer(canvas: HTMLCanvasElement, signal: AbortSignal): Promise<HeartControls> {
   const response = await fetch("/heart.glb", { signal });
@@ -33,10 +33,10 @@ export async function createHeartRenderer(canvas: HTMLCanvasElement, signal: Abo
   let renderer: THREE.WebGLRenderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); }
   catch (error) { images.forEach(image => image.close()); throw error; }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.25;
+  renderer.toneMappingExposure = 1.05;
   const textures = images.map((image, i) => {
     const texture = new THREE.Texture(image);
     texture.colorSpace = i === 0 ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -51,20 +51,21 @@ export async function createHeartRenderer(canvas: HTMLCanvasElement, signal: Abo
   const material = new THREE.MeshStandardMaterial({ map: textures[0], roughnessMap: textures[1], metalnessMap: textures[1], aoMap: textures[1], normalMap: textures[2], metalness: .3, roughness: .9 });
   const scene = new THREE.Scene();
   const heart = new THREE.Mesh(geometry, material); scene.add(heart);
-  scene.add(new THREE.HemisphereLight(0xf3e7ff, 0x695879, 2.7));
-  const key = new THREE.DirectionalLight(0xffe9de, 3); key.position.set(-3, 4, 5); scene.add(key);
-  const fill = new THREE.DirectionalLight(0xb0c6ff, 1.3); fill.position.set(3, 1, -3); scene.add(fill);
+  scene.add(new THREE.HemisphereLight(0xffeef3, 0x4c466c, 1.55));
+  const key = new THREE.DirectionalLight(0xffd3b9, 4); key.position.set(-3, 4, 5); scene.add(key);
+  const fill = new THREE.DirectionalLight(0x779eff, 5.4); fill.position.set(3, 1, -3); scene.add(fill);
   const camera = new THREE.PerspectiveCamera(35, 1, .1, 30);
-  camera.position.set(.25, .7, 4.2);
+  camera.position.set(-.25, .55, 3.62);
   const controls = new OrbitControls(camera, canvas);
-  controls.enablePan = false; controls.enableDamping = true; controls.minDistance = 2.2; controls.maxDistance = 7;
-  controls.autoRotateSpeed = 1.4; controls.target.set(0, 0, 0); controls.update(); controls.saveState();
+  controls.enableZoom = false; controls.enablePan = false; controls.enableDamping = true; controls.minDistance = 2.2; controls.maxDistance = 7;
+  controls.autoRotateSpeed = .68; controls.target.set(0, 0, 0); controls.update(); controls.saveState();
+  let resized = true;
   const resize = () => {
     const width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width || !height) return;
     renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix();
   };
-  const observer = new ResizeObserver(resize); observer.observe(canvas); resize();
+
   const keys = (e: KeyboardEvent) => {
     if (!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","+","-","="].includes(e.key)) return;
     e.preventDefault();
@@ -77,11 +78,65 @@ export async function createHeartRenderer(canvas: HTMLCanvasElement, signal: Abo
     sphere.makeSafe(); camera.position.setFromSpherical(sphere); controls.update();
   };
   canvas.addEventListener("keydown", keys);
-  renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+  const rim = new THREE.DirectionalLight(0xff6040, 4.5);
+  rim.position.set(-2, 1, -3); scene.add(rim);
+  // Stylized contraction of the lower mesh. No motion is inferred from the subject.
+  const position = geometry.getAttribute("position") as THREE.BufferAttribute;
+  const rest = new Float32Array(position.array);
+  position.setUsage(THREE.DynamicDrawUsage);
+  function contract(t: number) {
+    const amount = Math.sin(Math.PI * Math.min(1, t / .57)) ** 2;
+    for (let i = 0; i < position.count; i++) {
+      const x = rest[3*i]!, y = rest[3*i+1]!, z = rest[3*i+2]!;
+      const w = amount * THREE.MathUtils.smoothstep(.48 - y, 0, 1.35);
+      const r = 1 - .093 * w, twist = .072 * w;
+      position.setXYZ(i, x*r + z*twist, y + .064*w, z*r - x*twist);
+    }
+    position.needsUpdate = true;
+  }
+  let frame = 0, visible = false, moving = false, phase: number | undefined;
+  let last = 0, dirty = true, idle = false;
+  const draw = (now: number) => {
+    frame = 0;
+    if (!visible || document.hidden) return;
+    const continuous = (moving && phase === undefined) || controls.autoRotate;
+    if (dirty || now - last >= 1000/30) {
+      const elapsed = last ? Math.min((now-last)/1000,.1) : 0;
+      last = now;
+      dirty = false;
+      idle = !controls.update(elapsed);
+      contract(moving ? phase ?? ((now % 1030) / 1030) : 0);
+      if (resized) { resize(); resized = false; }
+      renderer.render(scene, camera);
+    }
+    if (continuous || dirty || !idle) schedule();
+  };
+  function schedule() {
+    if (!frame && visible && !document.hidden) frame = requestAnimationFrame(draw);
+  }
+  const refresh = () => { dirty = true; schedule(); };
+  const observer = new ResizeObserver(() => { resized = true; refresh(); });
+  const visibility = new IntersectionObserver(([entry]) => {
+    visible = !!entry?.isIntersecting;
+    if (!visible) { cancelAnimationFrame(frame); frame = 0; }
+    else refresh();
+  });
+  observer.observe(canvas); visibility.observe(canvas);
+  controls.addEventListener("change", refresh);
+  document.addEventListener("visibilitychange", refresh);
   return {
-    zoom(factor) { camera.position.setLength(Math.max(2.2, Math.min(7, camera.position.length() * factor))); controls.update(); },
-    reset() { controls.autoRotate = false; controls.reset(); },
-    rotate(active) { controls.autoRotate = active; },
-    dispose() { renderer.setAnimationLoop(null); observer.disconnect(); canvas.removeEventListener("keydown", keys); controls.dispose(); geometry.dispose(); material.dispose(); textures.forEach(texture => texture.dispose()); images.forEach(image => image.close()); renderer.dispose(); },
+    zoom(factor) { camera.position.setLength(Math.max(2.2, Math.min(7, camera.position.length() * factor))); controls.update(); refresh(); },
+    reset() { controls.autoRotate = false; controls.reset(); refresh(); },
+    rotate(active) { controls.autoRotate = active; refresh(); },
+    motion(active, value) { if (!active && !moving) return; moving = active; phase = value; refresh(); },
+    dispose() {
+      visible = false; cancelAnimationFrame(frame);
+      visibility.disconnect(); observer.disconnect();
+      document.removeEventListener("visibilitychange", refresh);
+      controls.removeEventListener("change", refresh);
+      canvas.removeEventListener("keydown", keys); controls.dispose();
+      geometry.dispose(); material.dispose(); textures.forEach(texture => texture.dispose());
+      images.forEach(image => image.close()); renderer.dispose();
+    },
   };
 }

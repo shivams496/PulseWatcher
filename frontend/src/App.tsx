@@ -1,8 +1,5 @@
-import {
-  Activity, ArrowUpRight, AudioWaveform, ChartNoAxesCombined, ChevronRight,
-  CircleAlert, Download, FileText, FileUp, FlaskConical, GitFork, History,
-  LayoutGrid, Moon, PanelLeftClose, PanelLeftOpen, ScanLine, Sun,
-} from "lucide-react";
+import { CircleAlert, ArrowUpRight, Download, FileUp, Moon, Sun, Menu, X } from "lucide-react";
+import { Overview } from "./components/Overview";
 import { useEffect, useRef, useState } from "react";
 import { Evaluation } from "./components/Evaluation";
 import { SessionHistory } from "./components/History";
@@ -16,24 +13,26 @@ import { addEntry, sourceLabel } from "./lib/session";
 import type { Entry } from "./lib/session";
 
 type Job = { type: "demo"; group: Group; index: number; model: ModelKey }
-  | { type: "upload"; upload: Upload; model: ModelKey };
+  | { type: "upload"; upload: Upload; beat: number; model: ModelKey };
 
 const REPO = "https://github.com/shivams496/PulseWatcher";
 const NAV = [
-  { id: "overview", label: "Overview", icon: LayoutGrid },
-  { id: "analysis", label: "ECG analysis", icon: Activity },
-  { id: "simulation", label: "Live simulation", icon: AudioWaveform },
-  { id: "explainability", label: "Explainability", icon: ScanLine },
-  { id: "evaluation", label: "Model evaluation", icon: ChartNoAxesCombined },
-  { id: "history", label: "Session history", icon: History },
-  { id: "reports", label: "Reports", icon: FileText },
+  { id: "overview", label: "Overview", short: "Overview" },
+  { id: "analysis", label: "ECG analysis", short: "Analysis" },
+  { id: "simulation", label: "Playback", short: "Playback" },
+  { id: "compare", label: "Compare models", short: "Compare" },
+  { id: "explainability", label: "Explain residuals", short: "Explain" },
+  { id: "evaluation", label: "Model evaluation", short: "Evaluation" },
+  { id: "history", label: "Session history", short: "History" },
+  { id: "reports", label: "Reports", short: "Reports" },
 ] as const;
 type Page = typeof NAV[number]["id"];
 
 const COPY: Record<Page, { title: string; desc: string }> = {
   overview: { title: "ECG research workstation", desc: "Review an ECG beat, its model reconstruction, and the evidence behind the assessment." },
+  compare: { title: "Compare models", desc: "Inspect the same beat at the same scale. Each model uses its own validation threshold." },
   analysis: { title: "ECG analysis", desc: "Examine individual beats and compare the observed signal with its reconstruction." },
-  simulation: { title: "Live simulation", desc: "Play back the selected beat from the current analysis in sample order." },
+  simulation: { title: "Beat playback", desc: "Replay an analyzed beat. The assessment appears when playback finishes." },
   explainability: { title: "Explainability", desc: "Locate the samples contributing most to the reconstruction error." },
   evaluation: { title: "Model evaluation", desc: "Compare the reconstruction models on held-out subjects." },
   history: { title: "Session history", desc: "Find previous assessments and reopen a beat for inspection." },
@@ -54,7 +53,7 @@ function initialTheme() {
 export default function App() {
   const [theme, setTheme] = useState(initialTheme);
   const [page, setPage] = useState(currentPage);
-  const [collapsed, setCollapsed] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [study, setStudy] = useState<Study | null>(null);
   const [studyError, setStudyError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -75,16 +74,18 @@ export default function App() {
   const active = useRef<AbortController | null>(null);
   const sequence = useRef(0);
   const model = requestedModel ?? study?.default;
-  const hasTrace = page === "overview" || page === "analysis" || page === "simulation" || page === "explainability";
+  const hasTrace = page === "compare" || page === "overview" || page === "analysis" || page === "simulation" || page === "explainability";
   const analysisLoading = waiting || (!current && !analysisError);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content",
+      getComputedStyle(document.documentElement).getPropertyValue("--background").trim());
     try { localStorage.setItem("pulsewatcher-workstation-theme", theme); } catch { /* Theme stays in memory. */ }
   }, [theme]);
 
   useEffect(() => {
-    function onHash() { setPage(currentPage()); }
+    function onHash() { setMenu(false); setPage(currentPage()); window.scrollTo(0, 0); }
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -101,10 +102,10 @@ export default function App() {
     return () => controller.abort();
   }, [revision]);
 
-  function storeResult(result: Analysis, upload: Upload | null) {
+  function storeResult(result: Analysis, upload: Upload | null, selected = 0) {
     const entry = { id: ++sequence.current, at: new Date(), source: sourceLabel(result), result, upload };
     setCurrent(entry);
-    pickBeat(0);
+    pickBeat(Math.min(selected, result.beats.length - 1));
     setRows((previous) => addEntry(previous, entry));
   }
 
@@ -116,7 +117,7 @@ export default function App() {
       ? getExample(job.group, job.index, job.model, controller.signal)
       : analyzeFile(job.upload, job.model, () => {}, controller.signal);
     response.then((next) => {
-      if (!controller.signal.aborted) storeResult(next, job.type === "upload" ? job.upload : null);
+      if (!controller.signal.aborted) storeResult(next, job.type === "upload" ? job.upload : null, job.type === "upload" ? job.beat : 0);
     }).catch((cause: unknown) => {
       if (!controller.signal.aborted) setAnalysisError(cause instanceof Error ? cause.message : "Analysis failed.");
     }).finally(() => {
@@ -145,7 +146,7 @@ export default function App() {
     setRequestedModel(key);
     const source = waiting ? job : current?.upload ? { type: "upload" as const, upload: current.upload } : null;
     requestAnalysis(source?.type === "upload"
-      ? { type: "upload", model: key, upload: source.upload }
+      ? { type: "upload", model: key, upload: source.upload, beat: beatIndex }
       : { type: "demo", model: key, group, index });
   }
 
@@ -163,6 +164,7 @@ export default function App() {
   }
 
   function goTo(next: Page) {
+    setMenu(false);
     setPage(next);
     window.location.hash = next;
     window.scrollTo(0, 0);
@@ -199,81 +201,60 @@ export default function App() {
     finally { setReporting(false); }
   }
 
-  const title = NAV.find((item) => item.id === page)?.label;
+  const activePage = NAV.find((item) => item.id === page)!;
+  const modelSelect = study && model && <label className="model-field"><span>Model</span>
+    <select aria-label="Analysis model" value={model} onChange={(event) => changeModel(event.target.value as ModelKey)}
+      disabled={uploadOpen || reporting}>
+      {Object.entries(study.models).map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}
+    </select>
+  </label>;
   return (
-    <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
+    <div className="lab" data-page={page}>
       <a className="skip-link" href="#main-content" onClick={(event) => {
         event.preventDefault(); document.getElementById("main-content")?.focus();
       }}>Skip to main content</a>
-      <aside className="sidebar">
-        <a className="brand" href="#overview" aria-label="PulseWatcher overview" onClick={() => goTo("overview")}>
-          <img src="/mark.svg" width={40} height={40} alt="" />
-          <span><strong>PulseWatcher</strong><small>BIOMEDICAL RESEARCH</small></span>
+      <header className="mast" onKeyDown={event => {
+        if (menu && event.key === "Escape") { setMenu(false); document.getElementById("menu-trigger")?.focus(); }
+      }}>
+        <a className="wordmark" href="#overview" onClick={() => goTo("overview")} aria-label="PulseWatcher overview">
+          <img src="/mark.svg" alt="" width="37" height="37" />PulseWatcher
         </a>
-        <nav aria-label="Main navigation">
-          {NAV.map(({ id, label, icon: Icon }) => <a key={id} href={`#${id}`}
-            title={collapsed ? label : undefined} aria-label={label} aria-current={id === page ? "page" : undefined}
-            onClick={() => goTo(id)}>
-            <Icon size={17} strokeWidth={1.75} /><span>{label}</span>
-          </a>)}
+        <button id="menu-trigger" className="menu-trigger" type="button" aria-expanded={menu}
+          aria-label={menu ? "Close navigation" : "Open navigation"} aria-controls="sections" onClick={() => setMenu(!menu)}>
+          {menu ? <X size={21}/> : <Menu size={21}/>}
+        </button>
+        <nav id="sections" aria-label="Main navigation" data-open={menu}>
+          {NAV.map(({ id, label, short }) => <a key={id} href={`#${id}`}
+            aria-label={label} aria-current={id === page ? "page" : undefined}
+            onClick={() => goTo(id)}>{short}</a>)}
         </nav>
-        <div className="sidebar-foot">
-          {study && <div className="release-card" title={`Research release ${study.version}`}>
-            <FlaskConical size={17} /><div><strong>Research release</strong><small>{study.version}</small></div>
-          </div>}
-          <a href={REPO} target="_blank" rel="noreferrer" title="Source repository" aria-label="Source repository">
-            <GitFork size={16} /><span>Source repository</span><ArrowUpRight size={13} />
-          </a>
+        <div className="mast-actions">
+          <Button variant="ghost" size="icon" onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+            aria-label={theme === "light" ? "Use dark theme" : "Use light theme"}>
+            {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
+          </Button>
+          <Button ref={uploadButton} variant="outline" className="upload-action" aria-label="Upload ECG"
+            onClick={() => { setMenu(false); openUpload(); }} disabled={!study || analysisLoading || reporting}>
+            <FileUp size={16} /><span>Upload ECG</span>
+          </Button>
         </div>
-      </aside>
-      <div className="app-body">
-        <header className="topbar">
-          <div className="breadcrumb">
-            <Button className="collapse-button" variant="ghost" size="icon" onClick={() => setCollapsed(!collapsed)}
-              aria-expanded={!collapsed} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}>
-              {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-            </Button>
-            <img src="/mark.svg" alt="" width="26" height="26" />
-            <span>Workstation</span><ChevronRight size={14} /><strong>{title}</strong>
+      </header>
+      <main id="main-content" tabIndex={-1}>
+        {page === "overview" ? <>
+          <Overview result={current?.result} beatIndex={beatIndex} busy={analysisLoading || !!analysisError}
+            openAnalysis={() => goTo("analysis")} openPlayback={() => goTo("simulation")} />
+          <div className="bench-heading"><h2>Signal workspace</h2>{modelSelect}</div>
+        </> : <div className="page-heading" key={`heading-${page}`}>
+          <div><span className="eyebrow">PulseWatcher &nbsp; / &nbsp; {activePage.short}</span>
+            <h1>{COPY[page].title}</h1><p>{COPY[page].desc}</p></div>
+          <div className="page-actions">
+            {page !== "history" && modelSelect}
+            {hasTrace && study && <Button onClick={() => void exportReport()}
+              disabled={!current || analysisLoading || !!analysisError || reporting} aria-busy={reporting}>
+              <Download size={16} /> {reporting ? "Preparing PDF…" : "Export PDF"}
+            </Button>}
           </div>
-          <div className="toolbar">
-            {study && model && <label className="model-field"><span>Model</span>
-              <select aria-label="Analysis model" value={model} onChange={(event) => changeModel(event.target.value as ModelKey)}
-                disabled={uploadOpen || reporting}>
-                {Object.entries(study.models).map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}
-              </select>
-            </label>}
-            <Button variant="ghost" size="icon" onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-              aria-label={theme === "light" ? "Use dark theme" : "Use light theme"}>
-              {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
-            </Button>
-          </div>
-        </header>
-        <main id="main-content" tabIndex={-1}>
-          <div className="page-heading">
-            <div><h1>{COPY[page].title}</h1><p>{COPY[page].desc}</p></div>
-            {hasTrace && study && <div className="page-actions">
-              <Button onClick={() => void exportReport()} disabled={!current || analysisLoading || !!analysisError || reporting} aria-busy={reporting}>
-                <Download size={16} /> {reporting ? "Preparing PDF…" : "Export PDF"}
-              </Button>
-              <Button ref={uploadButton} variant="outline" className="upload-action" onClick={openUpload} disabled={analysisLoading || reporting}>
-                <FileUp size={16} /> Upload ECG
-              </Button>
-            </div>}
-          </div>
-          {page === "overview" && <section className="cardiac-hero" aria-labelledby="cardiac-hero-title">
-            <div className="cardiac-hero-copy">
-              <p className="cardiac-hero-kicker">Cardiac signal research</p>
-              <h2 id="cardiac-hero-title">See the signal.<br /><span>Study the rhythm.</span></h2>
-              <p>Explore real ECG research examples, compare model reconstructions and investigate the evidence behind each assessment.</p>
-              <div className="cardiac-hero-actions">
-                <Button onClick={() => goTo("analysis")}>Explore ECG analysis</Button>
-                <Button variant="outline" onClick={() => goTo("evaluation")}>Model evaluation</Button>
-              </div>
-            </div>
-            <img className="cardiac-hero-art" src="/cardiac-hero.webp" alt="" width={1400} height={788} />
-          </section>}
-          {hasTrace && <div className="research-notice"><FlaskConical size={16} /><strong>Research only</strong><span>Model outputs describe reconstruction error, not clinical diagnoses.</span></div>}
+        </div>}
           {reportError && <p className="inline-error" role="alert">{reportError}</p>}
           {studyError && <div className="panel empty-state" role="alert">
             <span className="feature-icon"><CircleAlert size={23} /></span><h2>Research service unavailable</h2>
@@ -283,7 +264,7 @@ export default function App() {
           {!study && !studyError && <div className="workspace-grid" role="status" aria-label="Loading research workspace">
             <div className="panel skeleton scope-skeleton" /><div className="panel skeleton summary-skeleton" />
           </div>}
-          {study && hasTrace && <Workspace key={page} mode={page} activeId={current?.id} result={current?.result ?? null}
+          {study && hasTrace && <Workspace key={page} mode={page} upload={current?.upload ?? null} activeId={current?.id} result={current?.result ?? null}
             study={study} group={group} index={index} beatIndex={beatIndex}
             loading={analysisLoading} error={analysisError} pickExample={pickExample} pickBeat={pickBeat}
             retry={() => { if (job) requestAnalysis({ ...job }); }} />}
@@ -294,27 +275,11 @@ export default function App() {
           {study && page === "reports" && <Reports entry={current} rows={rows} study={study} beatIndex={beatIndex}
             pickBeat={pickBeat} open={(entry) => openEntry(entry, "reports")} loading={analysisLoading}
             reporting={reporting} error={analysisError} exportReport={() => void exportReport()} />}
-          <footer>
-            <span>PulseWatcher · ECG morphology research</span>
-            <span>Research and education only</span>
-            <span>
-              <a
-                href="https://sitepatent.com/?utm_source=shivams496-pulsewatcher.hf.space&utm_medium=badge"
-                target="_blank"
-                rel="nofollow noopener noreferrer"
-              >
-                <img
-                  src="/sitepatent-badge.svg"
-                  alt="A SitePatent featured tool"
-                  height="54"
-                  style={{ height: 54, width: "auto" }}
-                />
-              </a>
-              {" (publication pending)"}
-            </span>
-          </footer>
-        </main>
-      </div>
+        <footer>
+          <span>Research and education only · Results describe waveform error, not a diagnosis.</span>
+          <a href={REPO} target="_blank" rel="noreferrer">Source code <ArrowUpRight size={14}/></a>
+        </footer>
+      </main>
       {uploadOpen && <UploadDialog onAnalyze={importFile} onClose={() => setUploadOpen(false)}
         returnFocus={() => {
           if (uploadOrigin.current?.isConnected) uploadOrigin.current.focus();

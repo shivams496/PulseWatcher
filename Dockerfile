@@ -18,7 +18,7 @@ COPY --chown=app:app pyproject.toml uv.lock ./
 USER app
 RUN uv sync --locked --no-dev
 COPY --chown=app:app pulsewatcher/ ./pulsewatcher/
-COPY --chown=app:app src/model.py src/cnn_autoencoder.py ./src/
+COPY --chown=app:app src/model.py src/cnn_autoencoder.py src/patch_lstm.py ./src/
 COPY --chown=app:app artifacts/ ./artifacts/
 COPY --chown=app:app app.py ./
 COPY --from=frontend --chown=app:app /build/dist /app/frontend/dist

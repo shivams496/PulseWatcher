@@ -3,19 +3,19 @@ import {
   FlaskConical, ScanLine, SlidersHorizontal, TriangleAlert,
 } from "lucide-react";
 import { useState } from "react";
-import type { Analysis, Group, Study } from "../lib/api";
+import type { Analysis, Group, Study, Upload } from "../lib/api";
 import { mse, percent } from "../lib/utils";
 import { ErrorPlot, SignalChart } from "./SignalChart";
 import { Assessment, BeatPicker, traceSource } from "./BeatDetails";
 import { Playback } from "./Playback";
-import { HeartExplorer } from "./HeartExplorer";
+import { Comparison } from "./Comparison";
 import { Button } from "./ui/button";
 
-type Mode = "overview" | "analysis" | "simulation" | "explainability";
+type Mode = "compare" | "overview" | "analysis" | "simulation" | "explainability";
 
-export function Workspace({ mode, activeId, result, study, group, index, beatIndex, loading, error,
+export function Workspace({ mode, upload, activeId, result, study, group, index, beatIndex, loading, error,
   pickExample, pickBeat, retry }: {
-  mode: Mode; activeId: number | undefined; result: Analysis | null; study: Study; group: Group;
+  mode: Mode; upload: Upload | null; activeId: number | undefined; result: Analysis | null; study: Study; group: Group;
   index: number; beatIndex: number; loading: boolean; error: string;
   pickExample: (group: Group, index: number) => void; pickBeat: (index: number) => void; retry: () => void;
 }) {
@@ -25,7 +25,7 @@ export function Workspace({ mode, activeId, result, study, group, index, beatInd
         <span className="feature-icon"><FlaskConical size={18} /></span>
         <div className="source-text">
           <h2 id="source-heading">Sample library</h2>
-          <p>MIT-BIH held-out cohort</p>
+          <p>{result && result.source.kind !== "demo" ? "Viewing your CSV · choose a sample to switch" : "MIT-BIH · Held-out examples"}</p>
         </div>
         <div className="source-controls">
           <label className="sr-only" htmlFor="population">Reference annotation group</label>
@@ -56,7 +56,9 @@ export function Workspace({ mode, activeId, result, study, group, index, beatInd
         <h2>Analysis unavailable</h2><p>{error}</p>
         <Button onClick={retry}>Retry analysis</Button>
       </div>}
-      {!loading && !error && result && (mode === "simulation"
+      {!loading && !error && result && (mode === "compare"
+        ? <Comparison key={activeId} result={result} beatIndex={beatIndex} pickBeat={pickBeat} study={study} upload={upload} />
+        : mode === "simulation"
         ? <Playback key={`${activeId}/${beatIndex}`} result={result} beatIndex={beatIndex} study={study} pickBeat={pickBeat} />
         : <BeatWorkspace key={`${activeId}/${beatIndex}`} mode={mode}
           result={result} beatIndex={beatIndex} study={study} pickBeat={pickBeat} />)}
@@ -65,7 +67,7 @@ export function Workspace({ mode, activeId, result, study, group, index, beatInd
 }
 
 function BeatWorkspace({ mode, result, beatIndex, study, pickBeat }: {
-  mode: Exclude<Mode, "simulation">; result: Analysis; beatIndex: number;
+  mode: Exclude<Mode, "simulation" | "compare">; result: Analysis; beatIndex: number;
   study: Study; pickBeat: (index: number) => void;
 }) {
   const beat = result.beats[beatIndex]!;
@@ -80,12 +82,6 @@ function BeatWorkspace({ mode, result, beatIndex, study, pickBeat }: {
 
   return (
     <div className={`workspace-grid ${mode === "overview" ? "overview-grid" : ""}`}>
-      {mode === "overview" && <section className="panel research-metrics span-all" aria-label="Selected beat research metrics">
-        <div><span>Reconstruction MSE</span><strong className="metric-pink">{mse(beat.mse)}</strong><small>Selected beat</small></div>
-        <div><span>Locked threshold</span><strong>{mse(result.threshold)}</strong><small>Validation cohort</small></div>
-        <div><span>Reference percentile</span><strong>{beat.percentile.toFixed(1)}<small>%</small></strong><small>Lower-error reference beats</small></div>
-        <div><span>Held-out AUROC</span><strong>{metrics.auc.toFixed(3)}</strong><small>Model evaluation</small></div>
-      </section>}
       <section className="panel scope-panel" aria-labelledby="trace-title">
         <div className="panel-header">
           <div className="panel-heading">
@@ -100,12 +96,13 @@ function BeatWorkspace({ mode, result, beatIndex, study, pickBeat }: {
         <SignalChart beat={beat} cursor={cursor} setCursor={setCursor} highlight={explainability}
           rate={source.kind === "beat" ? null : (result.timing?.model_rate ?? source.rate)} />
         {mode !== "explainability" && <div className="trace-links">
-          <a href="#simulation"><AudioWaveform size={15} /> Simulate beat <ArrowUpRight size={13} /></a>
+          <a href="#simulation"><AudioWaveform size={15} /> Replay beat <ArrowUpRight size={13} /></a>
+          <a href="#compare">Compare models <ArrowUpRight size={13} /></a>
           <a href="#explainability"><ScanLine size={15} /> Explain residuals <ArrowUpRight size={13} /></a>
         </div>}
       </section>
-      {mode === "overview" && <HeartExplorer />}
-      {mode !== "overview" && <Assessment result={result} beatIndex={beatIndex} study={study} />}
+
+      <Assessment result={result} beatIndex={beatIndex} study={study} />
       <section className="panel error-panel" aria-labelledby="error-heading">
         <div className="panel-heading">
           <span className="feature-icon"><Activity size={20} /></span>
@@ -114,8 +111,8 @@ function BeatWorkspace({ mode, result, beatIndex, study, pickBeat }: {
         </div>
         <ErrorPlot beat={beat} cursor={cursor} setCursor={setCursor} heatmap={explainability} />
       </section>
-      {mode === "overview" && <Assessment result={result} beatIndex={beatIndex} study={study} />}
-      {mode === "overview" ? <section className="panel high-panel overview-evaluation span-all">
+
+      {mode === "overview" ? <section className="panel high-panel overview-evaluation">
         <div className="panel-heading">
           <span className="feature-icon"><FlaskConical size={18} /></span>
           <div><h2>Held-out performance</h2><p>{study.models[result.model].name} · MIT-BIH</p></div>

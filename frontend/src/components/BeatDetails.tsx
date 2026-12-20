@@ -7,7 +7,10 @@ export function traceSource(result: Analysis, beat: Beat) {
   if (source.kind === "demo") {
     // WFDB annotation names describe dataset labels, not model diagnoses.
     const names: Record<string, string> = {
-      N: "Normal beat", A: "Atrial premature beat", a: "Aberrated atrial premature beat", V: "Premature ventricular contraction",
+      L: "Left bundle branch block beat", R: "Right bundle branch block beat",
+      e: "Atrial escape beat", j: "Junctional escape beat", J: "Junctional premature beat",
+      E: "Ventricular escape beat", F: "Fusion of ventricular and normal beat",
+      S: "Supraventricular premature beat", N: "Normal beat", A: "Atrial premature beat", a: "Aberrated atrial premature beat", V: "Premature ventricular contraction",
     };
     const symbol = source.annotation ?? "";
     const annotation = names[symbol] ? `${names[symbol]} (${symbol})` : `Annotation ${symbol || "unavailable"}`;
@@ -56,7 +59,7 @@ export function Assessment({ result, beatIndex, study, pending = false }: {
         <div className={`assessment-status ${beat.flagged ? "status-flagged" : "status-reference"}`}>
           {beat.flagged ? <TriangleAlert size={18} /> : <Check size={18} />}
           <div><strong>{beat.flagged ? "Above threshold" : "Within threshold"}</strong>
-            <span>{beat.flagged ? "Reconstruction error exceeds the threshold" : "Reconstruction error does not exceed the threshold"}</span></div>
+            <span>{beat.flagged ? "The model missed more of this waveform than its usual limit." : "The reconstruction stayed within the model’s error limit."}</span></div>
         </div>
         <dl className="assessment-values">
           <div className="assessment-mse"><dt>Reconstruction MSE</dt><dd>{mse(beat.mse)}</dd></div>
@@ -71,12 +74,15 @@ export function Assessment({ result, beatIndex, study, pending = false }: {
           </div>
           <div className="meter-labels"><span>Observed MSE</span><span><i /> Threshold</span></div>
         </div>
+        {result.model === "patch" && <p className="model-caution">Experimental model. High false alarm rate on the external INCART dataset.</p>}
+        {result.model === "lstm" && <p className="note">This model can flatten the central peak. <a href="#compare" className="text-link">Compare the same beat</a></p>}
         <div className="assessment-rank">
           <div><h3>Reference percentile</h3><b>{beat.percentile.toFixed(2)}<small>%</small></b></div>
-          <p>Share of validation reference beats with lower error.</p>
+          <p>Share of reference beats with a smaller error. This number does not measure health risk.</p>
         </div>
         <div className="assessment-rule">
-          <strong>Decision basis</strong>
+          <strong>How the model scored this beat</strong>
+          <p>The model tries to redraw the signal. Squaring the gap at each sample gives larger misses more weight. The average of those values is the MSE.</p>
           <p>{delta === 0 ? "The beat error equals the locked threshold." :
             `Mean squared error is ${mse(Math.abs(delta))} ${beat.flagged ? "above" : "below"} the locked threshold (${beat.residual.length} samples).`}</p>
         </div>

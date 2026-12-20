@@ -1,6 +1,8 @@
 # PulseWatcher workstation redesign
 
-The workstation pairs graphite surfaces with sea-glass accents and silver reconstruction traces. It retains the original PulseWatcher’s compact scientific controls and prominent assessment. It uses the React and FastAPI architecture from the patient-disjoint research release.
+The overview pairs the selected ECG with a [CC0 heart model by Mint](https://mint.gg/free-3d-models/anatomical-human-heart). Drag the heart or focus it and use the arrow keys and plus/minus keys. Pause motion or enable reduced motion at the operating system level. A local poster is available when WebGL fails. The stylized contraction in playback follows the playhead. It does not measure a subject’s heart motion.
+
+**Compare** sends the same input through a second model and verifies the version, beat positions and input values before displaying the pair. Drag either trace to inspect the same sample on both. Each model has a separate validation threshold. CSV files are processed again on the same server when comparing, switching models or exporting reports. The export covers the primary model only.
 
 [Original Streamlit interface](screenshots/legacy-streamlit.png) · [Previous React interface](screenshots/workstation-before.png) · [Current desktop overview](screenshots/workspace-desktop.png) · [Explainability](screenshots/workstation-explainability.png) · [Simulation](screenshots/workstation-simulation.png) · [Evaluation](screenshots/evaluation-dark.png) · [Mobile](screenshots/workspace-mobile.png) · [PDF](screenshots/research-report.pdf)
 
@@ -10,7 +12,7 @@ The two historical screenshots display the outputs of their respective models an
 
 | Area | Audit finding and implementation |
 | --- | --- |
-| Layout and workflow | The previous release had three destinations and a pale default palette. The main trace now anchors Overview and ECG analysis, with dedicated destinations for simulation, explainability, model evaluation, session history, and reports. |
+| Layout and workflow | The previous release had three destinations and a pale default palette. The main trace now anchors Overview and ECG analysis, with dedicated destinations for model comparison, playback, explainability, model evaluation, session history, and reports. |
 | ECG inspection | The previous trace supported a single zoom level without panning. The workspace supports two magnifications, drag and button panning, a crosshair, sample readouts and linked residual inspection. Isolated CSVs use a sample index where physical timing is unavailable. |
 | Explanation and simulation | The original Streamlit dashboard used fixed wave bands and interim scores. The residual heatmap now encodes the released pointwise error, and the replay reveals the existing full-beat assessment on completion. |
 | Inference | FastAPI routes, upload constraints, normalized signal preparation, checkpoint loading and strict threshold comparison use the research release's existing implementation. The study route adds a histogram of the released reference errors. |

@@ -8,6 +8,8 @@ async function ready(page: Page) {
 }
 
 async function navigate(page: Page, name: string) {
+  const menu = page.getByRole("button", { name: "Open navigation" });
+  if (await menu.isVisible()) await menu.click();
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name, exact: true }).click();
 }
 
@@ -39,7 +41,7 @@ test("sample inspection, linked residuals, zoom and pan", async ({ page, request
   const result = await (await request.get("/api/examples/other/99?model=lstm")).json();
   expect(result.beats[0].flagged).toBe(true);
   await expect(page.getByLabel("Beat assessment")).toContainText("Above threshold");
-  await navigate(page, "Explainability");
+  await navigate(page, "Explain residuals");
   await expect(page.getByLabel("Reconstruction error heatmap")).toBeVisible();
   const residual: number[] = result.beats[0].residual;
   const largest = residual.indexOf(Math.max(...residual));
@@ -51,8 +53,9 @@ test("sample inspection, linked residuals, zoom and pan", async ({ page, request
 });
 
 test("simulation can pause, resume, finish, and reset without interim classifications", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await ready(page);
-  await navigate(page, "Live simulation");
+  await navigate(page, "Playback");
   await expect(page.getByText("Awaiting full beat")).toBeVisible();
   await page.clock.install();
   await page.getByLabel("Speed", { exact: true }).selectOption("0.1");
@@ -157,6 +160,13 @@ test("annotated recording upload exposes beat navigation and RR timing", async (
   await expect(page.getByText("60.0 bpm")).toBeVisible();
   await page.getByLabel("Recording beat").selectOption("1");
   await expect(page.getByText("Annotated CSV · Source sample 453")).toBeVisible();
+  await page.getByLabel("Analysis model").selectOption("pca");
+  await expect(page.getByLabel("Beat assessment")).toContainText("PCA reconstruction");
+  await expect(page.getByLabel("Recording beat")).toHaveValue("1");
+  await navigate(page, "Compare models");
+  await expect(page.locator("main h1")).toHaveCount(1);
+  await expect(page.getByText("Annotated CSV · Source sample 453")).toBeVisible();
+  await expect(page.getByLabel("Shared cursor")).toHaveCount(2);
   await navigate(page, "Reports");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download PDF" }).click();
@@ -167,16 +177,20 @@ test("responsive views, collapsible navigation and accessibility checks", async 
   await page.setViewportSize({ width: 1440, height: 960 });
   await ready(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(9, 11, 19)");
   const scan = () => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect((await scan()).violations).toEqual([]);
-  await page.getByRole("button", { name: "Collapse navigation" }).click();
-  await expect(page.getByRole("button", { name: "Expand navigation" })).toHaveAttribute("aria-expanded", "false");
-  await navigate(page, "Explainability");
+  await navigate(page, "Explain residuals");
   await expect(page.getByRole("heading", { name: "Residual heatmap" })).toBeVisible();
   expect((await scan()).violations).toEqual([]);
   await page.setViewportSize({ width: 390, height: 844 });
+  const menu = page.getByRole("button", { name: "Open navigation" });
+  await menu.click();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
   await page.getByRole("button", { name: "Use light theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(242, 244, 254)");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await navigate(page, "Model evaluation");
   await expect(page.getByRole("heading", { name: "Confusion matrix" })).toBeVisible();
@@ -207,16 +221,25 @@ test("anatomy explorer loads local model without altering the selected beat", as
   expect(await page.getByLabel("Beat assessment").innerText()).toBe(previous);
 });
 
-test("editorial overview links to the existing research tools", async ({ page }) => {
+test("overview opens the analysis and the selected beat can be compared", async ({ page }) => {
   await ready(page);
-  await expect(page.getByRole("region", { name: /See the signal/ })).toBeVisible();
-  await expect(page.locator(".cardiac-hero-art")).toHaveJSProperty("complete", true);
-  await expect.poll(() => page.locator(".cardiac-hero-art").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.getByLabel("Selected normalized ECG beat")).toBeVisible();
   await page.getByRole("button", { name: "Explore ECG analysis" }).click();
   await expect(page).toHaveURL(/#analysis$/);
-  await expect(page.getByRole("heading", { name: "Beat reconstruction" })).toBeVisible();
+  await navigate(page, "Compare models");
+  await expect(page.locator("main h1")).toHaveCount(1);
+  const sliders = page.getByLabel("Shared cursor");
+  await expect(sliders).toHaveCount(2);
+  await expect(page.locator(".paired")).toContainText("Patch LSTM");
+  await expect(page.locator(".model-caution")).toContainText("false alarms");
+  await sliders.first().focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(sliders.last()).toHaveValue("92");
+  await page.getByLabel("Compare with").selectOption("cnn");
+  await expect(page.locator(".paired")).toContainText("1D CNN");
+  await expect(sliders.last()).toHaveValue("92");
   await navigate(page, "Overview");
-  await page.getByRole("button", { name: "Model evaluation" }).click();
-  await expect(page).toHaveURL(/#evaluation$/);
-  await expect(page.getByRole("heading", { name: "Model comparison" })).toBeVisible();
+  await page.getByRole("button", { name: "Replay beat" }).click();
+  await expect(page).toHaveURL(/#simulation$/);
+  await expect(page.locator("main h1")).toHaveCount(1);
 });

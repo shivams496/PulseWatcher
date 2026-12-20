@@ -1,5 +1,15 @@
 # PulseWatcher engineering and research report
 
+## Patch LSTM experiment in v2
+
+The original LSTM returned nearly constant values across samples 60 through 126 in all 200 examples in the v2 library. We measured the range in that interval and called a trace flat if it was below 0.001 in normalized units. No Patch LSTM example met that criterion. Mean squared error on this deliberately balanced gallery fell from 0.03740 to 0.00361. These examples illustrate shape fidelity. The benchmark uses the complete test split.
+
+Patch LSTM splits 187 samples into 17 consecutive patches of 11. A bidirectional 16-unit LSTM encodes them. A linear bottleneck with eight values feeds a 64-unit GELU decoder with separate outputs for each sample. Each run used Adam at 0.003 for 16 epochs, with the same seeds, batch size, training subset policy and calibration rule as the baseline. This is an exploratory follow-up using previously examined cohorts. The earlier models and their results are retained from v1. We checked the dataset manifests against the previous release and scored the new model against both datasets. Independent prospective validation remains outstanding.
+
+On MIT-BIH, Patch LSTM flagged 4,108 of 5,370 positive beats and 14,421 of 42,185 reference beats. On INCART it flagged 2,030 of 2,049 positive beats and 33,622 of 38,666 reference beats. The high external false alarm rate rules out replacing the default on the strength of this reconstruction improvement. See the full results for per-symbol metrics, shifts under noise and timing.
+
+The example gallery keeps the first and last v1 examples in each group for continuity. The other slots rotate through eligible records. Existing intermediate example numbers therefore identify different beats. Use the release, record and center sample together when reporting results.
+
 ## Assessment and release
 
 PulseWatcher started as a Streamlit heartbeat explorer with an LSTM checkpoint, an experimental CNN, plot images, and a PDF generator. The original pipeline discarded the source identifiers before splitting. A reconstruction of the archived data matched at least 351 training and 828 final-test windows to record 221. The archived output also mixed benchmark thresholds, fallback metrics, and clinical interpretations derived from fixed sample ranges. [Source review and historical replay](audit.md).
@@ -7,7 +17,7 @@ PulseWatcher started as a Streamlit heartbeat explorer with an LSTM checkpoint, 
 | Function | Original project | Research release |
 | --- | --- | --- |
 | Dataset | Shuffled arrays without record IDs | Checksummed WFDB records, annotated subject groups and disjoint partitions |
-| Model evaluation | Separate threshold policies and sampled dashboard plots | Same folds and fixed threshold policy across three models, with per-symbol results and external validation |
+| Model evaluation | Separate threshold policies and sampled dashboard plots | Same folds and fixed threshold policy across four models, with per-symbol results and external validation |
 | Import | First numeric column or fallback sample | Explicit CSV schemas, input bounds, validated scaling and public sample provenance |
 | ECG analysis | Single beat | Single beats and multi-beat recordings with supplied R peaks and linked RR timing |
 | Explanation | Fixed wave ranges and disease suggestions | Observed and reconstructed traces, sample-wise residuals and reference percentile |
@@ -42,12 +52,14 @@ The old 0.921 LSTM AP and 0.7529 F1 are reproducible under the archive's mixed-r
 | Model | AP | ROC-AUC | Precision | Sensitivity | Specificity | F1 | FPR | FNR |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | LSTM | 0.485 | 0.682 | 28.12% | 57.52% | 81.28% | 0.378 | 18.72% | 42.48% |
+| Patch LSTM | 0.295 | 0.783 | 22.17% | 76.50% | 65.81% | 0.344 | 34.19% | 23.50% |
 | CNN | 0.145 | 0.489 | 25.66% | 16.54% | 93.90% | 0.201 | 6.10% | 83.46% |
 | PCA | 0.313 | 0.806 | 22.64% | 78.40% | 65.90% | 0.351 | 34.10% | 21.60% |
 
 | Model | TN / FP / FN / TP | AP 95% subject-bootstrap interval | Held-out AP across seeds 17, 43 and 71 |
 | --- | --- | --- | --- |
 | LSTM | 34,289 / 7,896 / 2,281 / 3,089 | 0.231–0.733 | 0.485, 0.482, 0.497 |
+| Patch LSTM | 27,764 / 14,421 / 1,262 / 4,108 | 0.102–0.655 | 0.295, 0.307, 0.347 |
 | CNN | 39,613 / 2,572 / 4,482 / 888 | 0.063–0.295 | 0.145, 0.257, 0.179 |
 | PCA | 27,802 / 14,383 / 1,160 / 4,210 | 0.106–0.680 | 0.313, 0.307, 0.316 |
 

@@ -2,7 +2,7 @@
 title: PulseWatcher
 emoji: 📈
 colorFrom: blue
-colorTo: purple
+colorTo: indigo
 sdk: docker
 app_port: 7860
 pinned: false
@@ -16,12 +16,15 @@ PulseWatcher is an ECG morphology research workspace. It compares an observed be
 
 ![PulseWatcher workstation showing a real MIT-BIH ECG beat](docs/screenshots/workspace-desktop.png)
 
-[Evaluation](docs/screenshots/evaluation-dark.png) · [Explainability](docs/screenshots/workstation-explainability.png) · [Simulation](docs/screenshots/workstation-simulation.png) · [Tablet](docs/screenshots/workspace-tablet.png) · [Mobile](docs/screenshots/workspace-mobile.png) · [Example PDF](docs/screenshots/research-report.pdf) · [Before and after](docs/workstation.md)
+[Compare models](docs/screenshots/compare.png) · [Evaluation](docs/screenshots/evaluation-dark.png) · [Explainability](docs/screenshots/workstation-explainability.png) · [Simulation](docs/screenshots/workstation-simulation.png) · [Tablet](docs/screenshots/workspace-tablet.png) · [Mobile](docs/screenshots/workspace-mobile.png) · [Example PDF](docs/screenshots/research-report.pdf) · [Before and after](docs/workstation.md)
 
 ## Workspace
 
-- Browse labeled, held-out MIT-BIH examples and switch among the LSTM, CNN and PCA reconstruction models.
-- Inspect aligned observed and reconstructed waveforms with a crosshair, zoom, pan, and a linked residual heatmap. Live Simulation offers playback speed, pause, resume and reset, then reveals the saved full-beat assessment.
+PulseWatcher opens in Cobalt with a midnight background. The observed ECG is blue and the reconstruction is dashed amber. The theme button switches to a light version and saves the preference on this device.
+
+- Rotate the illustrative 3D heart, pause the animation or go directly to **Analysis**. The heartbeat animation is illustrative and has no role in scoring.
+- Browse 200 held-out MIT-BIH examples. **Compare** aligns two models on the same input, with a shared scale and linked sample cursor. The original LSTM, experimental Patch LSTM, CNN and PCA are available.
+- Inspect aligned observed and reconstructed waveforms with a crosshair, zoom, pan, and a linked residual heatmap. Playback offers playback speed, pause, resume and reset, then reveals the saved full-beat assessment.
 - Upload an isolated beat or an annotated recording as CSV. Reviewed R peaks support multi-beat navigation and RR timing. Search this tab’s session history and reopen past analyses or reports. Uploads and PDF generation run in memory.
 - View ROC and precision–recall curves, the confusion matrix, annotation-level results, and the reference error distribution with a validation-only threshold explorer. Export an individual beat assessment as a vector PDF.
 
@@ -39,7 +42,7 @@ flowchart LR
     G --> I[In-memory PDF renderer]
 ```
 
-The UI uses React, TypeScript, Tailwind CSS, and shadcn-style components backed by Radix primitives. FastAPI serves the built frontend and JSON endpoints from one origin. The model engine uses a fixed 187-sample interface for the LSTM and CNN autoencoders and the PCA reconstruction model. Releasing verified weights and metrics separately from runtime code keeps training dependencies out of the CPU image.
+The UI uses React, TypeScript, Tailwind CSS, and shadcn-style components backed by Radix primitives. FastAPI serves the built frontend and JSON endpoints from one origin. The model engine uses a fixed 187-sample interface for all four models. Releasing verified weights and metrics separately from runtime code keeps training dependencies out of the CPU image.
 
 ## Data and results
 
@@ -48,10 +51,11 @@ MIT-BIH data came from PhysioNet version 1.0.0. The versioned manifest records s
 | Model, seed 17 | Avg. precision | ROC-AUC | Precision | Sensitivity | Specificity | F1 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | LSTM autoencoder | **0.485** | 0.682 | **28.1%** | 57.5% | 81.3% | **0.378** |
+| Patch LSTM (experimental) | 0.295 | 0.783 | 22.2% | 76.5% | 65.8% | 0.344 |
 | 1D CNN autoencoder | 0.145 | 0.489 | 25.7% | 16.5% | **93.9%** | 0.201 |
 | PCA reconstruction | 0.313 | **0.806** | 22.6% | **78.4%** | 65.9% | 0.351 |
 
-These results cover 47,555 MIT-BIH beats, of which 5,370 are positive. Thresholds come from the 95th percentile of validation reference errors and were frozen before testing. The LSTM stays the workspace default. PCA led validation but had lower held-out average precision and substantially lower specificity on the external INCART subset. The result files include seed-by-seed variation, subject-bootstrap intervals, noise stress tests and CPU latency. [Full research report](docs/research-report.md), [study results](artifacts/study.json), [original audit](docs/audit.md).
+These results cover 47,555 MIT-BIH beats, of which 5,370 are positive. Thresholds come from the 95th percentile of validation reference errors and were frozen before testing. The original LSTM stays the workspace default. Its reconstruction can flatten the central peak. Patch LSTM preserves more of that shape but flagged 87.0% of reference beats in the external INCART subset, compared with 16.3% for the original LSTM. Both are research tools. PCA led validation but had lower held-out average precision and substantially lower specificity on the external INCART subset. The result files include seed-by-seed variation, subject-bootstrap intervals, noise stress tests and CPU latency. [Full research report](docs/research-report.md), [study results](artifacts/study.json), [original audit](docs/audit.md).
 
 Dataset terms and documentation are available from [MIT-BIH Arrhythmia Database](https://physionet.org/content/mitdb/1.0.0/), [St. Petersburg INCART Arrhythmia Database](https://physionet.org/content/incartdb/1.0.0/), and [WFDB annotation definitions](https://physionet.org/physiotools/wag/annot-5.htm). PhysioNet lists both datasets under the Open Data Commons Attribution License v1.0. The bundled samples are normalized excerpts of MIT-BIH and retain the source record and annotation. The reference-protocol lineage follows [de Chazal, O'Dwyer and Reilly](https://doi.org/10.1109/TBME.2004.827359), with the paired-subject correction and an explicit validation partition.
 
@@ -72,7 +76,7 @@ Open http://localhost:7860. Set `PORT` to use another port. For frontend develop
 
 - **Isolated beat**. Supply one numeric column with 10–4,096 samples and optional `ecg` header. Use a pre-centered beat. The normalized sample axis has no physical timing.
 - **Annotated recording**. Supply UTF-8 `ecg,peak` CSV with reviewed R peaks marked `1` and other rows marked `0`. Provide the actual sample rate between 100 and 1,000 Hz. The application extracts and analyzes valid centered windows and derives RR intervals from the supplied markers. Use at most 60,000 samples and 200 marked beats.
-- The upload limit is 2 MiB. Use de-identified research data. Use the waveform and RR data in a PDF only when the report's intended audience can access that recording.
+- The upload limit is 2 MiB. Use de-identified research data. Switching or comparing models and generating reports for CSV inputs resends the file to the same server. Use the waveform and RR data in a PDF only when the report's intended audience can access that recording.
 
 ### Docker and Hugging Face Spaces
 
@@ -90,7 +94,7 @@ uv sync --locked --group research
 uv run --no-sync python -m research.dataset --raw research-data/mitdb --output research-data/prepared
 uv run --no-sync python -m research.dataset --external --raw research-data/incart --output research-data/prepared
 uv run --no-sync python -m research.study fit --data research-data/prepared --runs research-data/runs --models lstm
-uv run --no-sync python -m research.study fit --data research-data/prepared --runs research-data/runs --models cnn pca
+uv run --no-sync python -m research.study fit --data research-data/prepared --runs research-data/runs --models cnn pca patch
 uv run --no-sync python -m research.study finalize --data research-data/prepared --runs research-data/runs --external --output research-data/reproduced
 ```
 

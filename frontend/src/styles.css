@@ -134,7 +134,7 @@ main { max-width: 1470px; margin: 0 auto; padding: 26px 26px 16px; }
 .page-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 2px; }
 .view { display: grid; gap: 16px; animation: slide-in .16s ease-out both; }
 @keyframes slide-in { from { transform: translateY(3px); } to { transform: translateY(0); } }
-@keyframes enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes enter { from { transform: translateY(4px); } to { transform: translateY(0); } }
 .panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 7px; box-shadow: var(--shadow); }
 .workspace-grid { display: grid; grid-template-columns: minmax(0, 2.55fr) minmax(285px, 1fr); gap: 16px; align-items: stretch; }
 .panel-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }

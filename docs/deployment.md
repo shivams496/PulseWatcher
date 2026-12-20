@@ -1,6 +1,6 @@
 # CPU deployment and rollback
 
-The GitHub upgrade uses the Hugging Face Docker SDK, a single process on port 7860, pinned CPU PyTorch wheels, no GPU and no persistent upload storage. The existing Space runs a Streamlit revision. Its audit-time commit was `e85685afd89edeedfddead73d17087e0e47be1ce`. Merging GitHub code does not publish it to Spaces.
+The GitHub upgrade uses the Hugging Face Docker SDK, a single process on port 7860, pinned CPU PyTorch wheels, no GPU and no persistent upload storage. Before the Cobalt release, the public Docker Space ran `mitbih-patient-v1` at `f4a569bcea2ca51926c8d61e615c34c941fa6edb`. Merging GitHub code does not publish it to Spaces.
 
 1. Build from the verified GitHub merge SHA and run the container locally with two vCPUs and a 16 GB memory limit.
 2. With deployment authorization, push the release to a staging Docker Space on CPU Basic. Use the repository's README metadata and Dockerfile. The app needs no mounted storage, token, authentication secret or external dataset download at runtime.

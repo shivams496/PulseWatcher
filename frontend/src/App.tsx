@@ -79,6 +79,8 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content",
+      getComputedStyle(document.documentElement).getPropertyValue("--background").trim());
     try { localStorage.setItem("pulsewatcher-workstation-theme", theme); } catch { /* Theme stays in memory. */ }
   }, [theme]);
 

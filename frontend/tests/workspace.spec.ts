@@ -177,6 +177,7 @@ test("responsive views, collapsible navigation and accessibility checks", async 
   await page.setViewportSize({ width: 1440, height: 960 });
   await ready(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(9, 11, 19)");
   const scan = () => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect((await scan()).violations).toEqual([]);
   await navigate(page, "Explain residuals");
@@ -189,6 +190,7 @@ test("responsive views, collapsible navigation and accessibility checks", async 
   await expect(menu).toBeFocused();
   await page.getByRole("button", { name: "Use light theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(242, 244, 254)");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await navigate(page, "Model evaluation");
   await expect(page.getByRole("heading", { name: "Confusion matrix" })).toBeVisible();

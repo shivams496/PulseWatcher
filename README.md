@@ -2,7 +2,7 @@
 title: PulseWatcher
 emoji: 📈
 colorFrom: blue
-colorTo: purple
+colorTo: indigo
 sdk: docker
 app_port: 7860
 pinned: false
@@ -19,6 +19,8 @@ PulseWatcher is an ECG morphology research workspace. It compares an observed be
 [Compare models](docs/screenshots/compare.png) · [Evaluation](docs/screenshots/evaluation-dark.png) · [Explainability](docs/screenshots/workstation-explainability.png) · [Simulation](docs/screenshots/workstation-simulation.png) · [Tablet](docs/screenshots/workspace-tablet.png) · [Mobile](docs/screenshots/workspace-mobile.png) · [Example PDF](docs/screenshots/research-report.pdf) · [Before and after](docs/workstation.md)
 
 ## Workspace
+
+PulseWatcher opens in Cobalt with a midnight background. The observed ECG is blue and the reconstruction is dashed amber. The theme button switches to a light version and saves the preference on this device.
 
 - Rotate the illustrative 3D heart, pause the animation or go directly to **Analysis**. The heartbeat animation is illustrative and has no role in scoring.
 - Browse 200 held-out MIT-BIH examples. **Compare** aligns two models on the same input, with a shared scale and linked sample cursor. The original LSTM, experimental Patch LSTM, CNN and PCA are available.

@@ -3,9 +3,10 @@ import { useState } from "react";
 import type { ModelKey, Point, Study } from "../lib/api";
 import { mse, percent, whole } from "../lib/utils";
 
-const ORDER: ModelKey[] = ["lstm", "cnn", "pca"];
+const ORDER: ModelKey[] = ["patch", "lstm", "cnn", "pca"];
 const ARCHITECTURE: Record<ModelKey, string> = {
-  lstm: "Two-layer LSTM encoder and decoder, each with 64 hidden units. A linear layer reconstructs one value per sample.",
+  patch: "Patch LSTM reads 17 groups of 11 samples in both directions, compresses the beat into eight values and redraws all 187 points separately.",
+  lstm: "Two-layer LSTM encoder and decoder, each with 64 hidden units. Repeating the same decoder input can flatten the central peak.",
   cnn: "A 1D convolutional encoder with two pooling stages and an upsampling decoder with a sigmoid output.",
   pca: "Eight principal components reconstruct the beat from a linear subspace fitted to reference training windows.",
 };
@@ -123,7 +124,7 @@ export function Evaluation({ study, model }: { study: Study; model: ModelKey }) 
               <dd>{study.patients[key]} subjects<small>{whole(study.splits[key].beats)} eligible beats</small></dd>
             </div>)}
             {selected.external && study.external_size !== null && <div>
-              <dt>External INCART</dt><dd>{selected.external.ap.toFixed(3)} AP<small>{whole(study.external_size)} beats</small></dd>
+              <dt>External INCART</dt><dd>{selected.external.ap.toFixed(3)} AP<small>{whole(study.external_size)} beats · {percent(selected.external.fpr)} false positives among reference beats</small></dd>
             </div>}
           </dl>
           <p className="note">Only literal N beats were used for fitting. S, V and F groups form the positive evaluation class.</p>

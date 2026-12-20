@@ -21,7 +21,7 @@ def client():
 def test_research_catalog_and_artifacts(client):
     health = client.get("/api/health")
     assert health.status_code == 200
-    assert health.json()["release"] == "mitbih-patient-v1"
+    assert health.json()["release"] == "mitbih-patient-v2"
     assert health.headers["cache-control"] == "no-store"
     data = client.get("/api/study").json()
     assert data["default"] == "lstm"
@@ -46,7 +46,7 @@ def test_reference_distribution_uses_the_frozen_validation_artifact(client):
             assert sum(counts) == len(reference[model])
 
 
-@pytest.mark.parametrize("model", ["lstm", "cnn", "pca"])
+@pytest.mark.parametrize("model", ["lstm", "cnn", "pca", "patch"])
 def test_inference_residual_consistency(client, model):
     response = client.get(f"/api/examples/reference/0?model={model}")
     assert response.status_code == 200
@@ -108,3 +108,15 @@ def test_checksum_failure_fails_closed(tmp_path):
     weight.write_bytes(b"replaced")
     with pytest.raises(ValueError, match="checksum mismatch"):
         Engine(artifacts)
+
+
+def test_patch_reconstruction_and_demo_diversity():
+    engine = Engine(ROOT / "artifacts")
+    for rows in engine.demo_indices.values():
+        assert len(set(engine.demo["record"][rows])) >= 10
+    x = engine.demo["x"]
+    patch = engine.reconstruct["patch"](x)
+    assert patch.shape == x.shape and np.isfinite(patch).all()
+    # A repeated decoder input previously erased the entire central peak.
+    assert np.median(np.ptp(patch[:, 60:127], axis=1)) > 0.1
+    assert np.mean((x - patch) ** 2) < np.mean((x - engine.reconstruct["lstm"](x)) ** 2)

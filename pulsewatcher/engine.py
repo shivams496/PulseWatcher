@@ -8,10 +8,10 @@ from typing import Literal
 import numpy as np
 
 from pulsewatcher.inputs import SignalBatch, timing
-from pulsewatcher.models import MODEL_NAMES, reconstructor
+from pulsewatcher.models import reconstructor
 from pulsewatcher.signal import RATE, WINDOW
 
-ModelKey = Literal["lstm", "cnn", "pca"]
+ModelKey = Literal["lstm", "cnn", "pca", "patch"]
 Population = Literal["reference", "other"]
 DEFAULT_MODEL: ModelKey = "lstm"
 
@@ -27,7 +27,7 @@ class Engine:
             self.reference = dict(reference)
         self.reconstruct = {}
         self.reference_distribution = {}
-        for key in MODEL_NAMES:
+        for key in self.study["artifacts"]:
             artifact = self.study["artifacts"][key]
             path = self._verified(root, integrity, artifact["file"])
             if artifact["sha256"] != integrity[path.name]:

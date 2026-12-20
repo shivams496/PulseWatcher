@@ -1,52 +1,48 @@
-import { HeartPulse, Minus, Plus, RotateCcw, RotateCw } from "lucide-react";
+import { Minus, Plus, RotateCcw, RotateCw, Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { HeartControls } from "./heartRenderer";
 import { Button } from "./ui/button";
 
-export function HeartExplorer() {
+export function HeartExplorer({ progress }: { progress?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const controls = useRef<HeartControls | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [rotating, setRotating] = useState(false);
-
+  const [moving, setMoving] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const playback = progress !== undefined;
   useEffect(() => {
-    const element = canvas.current;
-    if (!element) return;
+    const element = canvas.current!;
     const abort = new AbortController();
+    function unavailable() { setFailed(true); setReady(false); controls.current?.dispose(); controls.current = null; }
+    element.addEventListener("webglcontextlost", unavailable);
     void import("./heartRenderer").then(({ createHeartRenderer }) => createHeartRenderer(element, abort.signal))
-      .then((next) => {
+      .then(next => {
         if (abort.signal.aborted) { next.dispose(); return; }
         controls.current = next; setReady(true);
-      }).catch((error: unknown) => { if (!abort.signal.aborted) { console.warn("Anatomy viewer unavailable", error); setFailed(true); } });
-    return () => { abort.abort(); controls.current?.dispose(); controls.current = null; };
+      }).catch(() => { if (!abort.signal.aborted) unavailable(); });
+    return () => { element.removeEventListener("webglcontextlost", unavailable); abort.abort(); controls.current?.dispose(); controls.current = null; };
   }, []);
-
-  function reset() { controls.current?.reset(); setRotating(false); }
-  function rotate() { controls.current?.rotate(!rotating); setRotating(!rotating); }
-
-  return <section className="panel anatomy-panel" aria-labelledby="anatomy-title">
-    <div className="panel-header">
-      <div className="panel-heading">
-        <span className="feature-icon anatomy-icon"><HeartPulse size={20} /></span>
-        <div><h2 id="anatomy-title">Cardiac anatomy</h2><p>Interactive anatomical illustration</p></div>
-      </div>
-      <Button size="icon" variant="ghost" aria-label="Reset heart view" onClick={reset} disabled={!ready}><RotateCcw size={17} /></Button>
-    </div>
+  useEffect(() => { controls.current?.motion(moving, progress); }, [ready, moving, progress]);
+  return <section className="anatomy" aria-label="Cardiac anatomy">
+    <h2 className="sr-only">Cardiac anatomy</h2>
     <div className="anatomy-stage">
-      <div className="anatomy-orbit" aria-hidden="true" />
-      <div className="anatomy-orbit anatomy-orbit-secondary" aria-hidden="true" />
-      {!ready && <div className="anatomy-fallback"><img src="/heart-poster.png" alt="Anatomical heart illustration" />{failed && <p>3D rendering unavailable on this device.</p>}</div>}
-      <canvas ref={canvas} aria-label="Interactive textured heart illustration. Use arrow keys to rotate and plus or minus to zoom." role="img" tabIndex={ready ? 0 : -1} className="heart-canvas" data-ready={ready} aria-hidden={!ready} />
-      {!ready && !failed && <p className="anatomy-loading" role="status">Loading 3D model…</p>}
-      <span className="anatomy-label">ILLUSTRATIVE<br /> NOT PATIENT-SPECIFIC</span>
+      <div className="orbit" aria-hidden="true" />
+      {!ready && <img className="poster" src="/heart-poster.png" alt="Anatomical heart illustration" />}
+      <canvas ref={canvas} aria-label="Illustrative anatomy. Use arrow keys to rotate and plus or minus to zoom." role="img"
+        tabIndex={ready ? 0 : -1} className="heart-canvas" data-ready={ready} aria-hidden={!ready} />
     </div>
     <div className="anatomy-controls">
-      <Button size="icon" aria-label="Zoom out heart" disabled={!ready} onClick={() => controls.current?.zoom(1.22)}><Minus size={16}/></Button>
-      <Button size="small" aria-pressed={rotating} disabled={!ready} onClick={rotate}><RotateCw size={15}/> Auto rotate</Button>
-      <Button size="icon" aria-label="Zoom in heart" disabled={!ready} onClick={() => controls.current?.zoom(.82)}><Plus size={16}/></Button>
+      <Button size="icon" variant="ghost" aria-label="Zoom out heart" disabled={!ready} onClick={() => controls.current?.zoom(1.16)}><Minus size={16}/></Button>
+      <Button size="icon" variant="ghost" aria-label="Zoom in heart" disabled={!ready} onClick={() => controls.current?.zoom(.86)}><Plus size={16}/></Button>
+      <Button size="icon" variant="ghost" aria-label="Auto rotate" aria-pressed={rotating} disabled={!ready}
+        onClick={() => { controls.current?.rotate(!rotating); setRotating(!rotating); }}><RotateCw size={16}/></Button>
+      <Button size="icon" variant="ghost" aria-label="Reset heart view" disabled={!ready}
+        onClick={() => { controls.current?.reset(); setRotating(false); }}><RotateCcw size={16}/></Button>
+      <Button size="icon" variant="ghost" aria-label={moving ? "Pause heart animation" : "Play heart animation"}
+        onClick={() => setMoving(!moving)} disabled={!ready}>{moving ? <Pause size={15}/> : <Play size={15}/>}</Button>
     </div>
-    <p className="anatomy-caption">Drag to rotate · Scroll or use controls to zoom</p>
-    <p className="anatomy-credit">Educational model by <a href="https://mint.gg/free-3d-models/anatomical-human-heart" target="_blank" rel="noreferrer">Mint (CC0)</a>. Not clinically validated.</p>
+    <p className="anatomy-caption">{failed ? "3D rendering unavailable on this device." : !ready ? "Loading 3D model…" :
+      playback ? "Illustrative cycle · Not patient-specific" : "Drag to rotate · Illustrative model"}</p>
   </section>;
 }

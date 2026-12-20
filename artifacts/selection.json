@@ -2,6 +2,7 @@
   "selected": "pca",
   "deployed_seed": 17,
   "validation_ap": {
+    "patch": 0.778855817962799,
     "lstm": 0.7057466560565991,
     "cnn": 0.3171982959401382,
     "pca": 0.8408771395681193
@@ -9,6 +10,11 @@
   "rule": "Highest mean validation AP if at least 0.01 above LSTM; otherwise retain LSTM.",
   "threshold_percentile": 95,
   "thresholds": {
+    "patch": {
+      "17": 0.0017334392759948969,
+      "43": 0.0017245400231331587,
+      "71": 0.0016529745189473033
+    },
     "lstm": {
       "17": 0.03931719809770584,
       "43": 0.0394759476184845,

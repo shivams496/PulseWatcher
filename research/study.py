@@ -25,6 +25,7 @@ from research.dataset import BEAT_GROUPS
 
 SEEDS = (17, 43, 71)
 EPOCHS = 6
+PATCH_EPOCHS = 16
 TRAIN_LIMIT = 8192
 BATCH = 128
 PERCENTILE = 95
@@ -52,10 +53,10 @@ def fit(key, x, seed, path):
         return []
     torch.manual_seed(seed)
     model = network(key)
-    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.003 if key == "patch" else 0.001)
     data = torch.from_numpy(x[:, :, None])
     losses = []
-    for epoch in range(EPOCHS):
+    for epoch in range(PATCH_EPOCHS if key == "patch" else EPOCHS):
         total = 0.0
         for idx in torch.randperm(len(x)).split(BATCH):
             batch = data[idx]
@@ -187,6 +188,21 @@ def fit_candidates(args):
         save(args.runs / f"{key}.json", trials)
 
 
+def demo_indices(records, y):
+    """Keep the first and last v1 examples per class as anchors and rotate records."""
+    indices = []
+    for mask in (~y, y):
+        eligible = np.flatnonzero(mask)
+        anchors = eligible[[0, 99]]
+        remaining = eligible[~np.isin(eligible, anchors)]
+        queues = [iter(remaining[records[remaining] == name]) for name in np.unique(records[remaining])]
+        picks = []
+        while len(picks) < 98:
+            picks.extend(index for queue in queues if (index := next(queue, None)) is not None)
+        indices.extend([anchors[0], *picks[:98], anchors[1]])
+    return np.asarray(indices)
+
+
 def finalize(args):
     trials = {k: json.loads((args.runs / f"{k}.json").read_text()) for k in MODELS}
     # Selection uses only validation AP, before the held-out files are loaded.
@@ -243,8 +259,9 @@ def finalize(args):
     if external is not None:
         save(args.output / "external.json", json.loads((args.data / "external.json").read_text()))
     save(args.output / "study.json", {
-        "version": "mitbih-patient-v1", "validation_candidate": selected, "validation_rank": rank,
+        "version": "mitbih-patient-v2", "validation_candidate": selected, "validation_rank": rank,
         "threshold_percentile": PERCENTILE, "seeds": SEEDS, "epochs": EPOCHS,
+        "epochs_by_model": {"patch": PATCH_EPOCHS, "lstm": EPOCHS, "cnn": EPOCHS, "pca": 0},
         "test_size": len(y), "test_positive": int(y.sum()),
         "patients": {name: len({r["subject"] for r in split["records"].values()})
                      for name, split in dataset["splits"].items()},
@@ -256,8 +273,7 @@ def finalize(args):
         "artifacts": artifacts, "models": results,
     })
     np.savez_compressed(args.output / "reference.npz", **references)
-    # First 100 reference and positive test beats, in original record order.
-    sample_indices = np.concatenate((np.flatnonzero(~y)[:100], np.flatnonzero(y)[:100]))
+    sample_indices = demo_indices(test["record"], y)
     np.savez_compressed(args.output / "demo.npz",
                         **{k: test[k][sample_indices] for k in test},
                         positive=y[sample_indices])

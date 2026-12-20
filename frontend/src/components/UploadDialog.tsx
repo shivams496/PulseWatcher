@@ -64,7 +64,7 @@ export function UploadDialog({ onClose, onAnalyze, returnFocus }: Props) {
         <span className="feature-icon"><FileUp size={21} /></span>
         <DialogTitle className="dialog-title">Import an ECG signal</DialogTitle>
         <DialogDescription className="dialog-description">
-          Use a de-identified research CSV. The server processes it in memory.
+          Use a de-identified research CSV. The server processes it in memory. Switching or comparing models and exporting a PDF resends the CSV to this server.
         </DialogDescription>
         <form className="upload-form" onSubmit={submit}>
           <label className="field">Signal type

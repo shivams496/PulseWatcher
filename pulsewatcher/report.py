@@ -13,10 +13,10 @@ from reportlab.pdfgen.canvas import Canvas
 
 INK = "#102435"
 MUTED = "#465e70"
-PAPER = "#edf5f8"
+PAPER = "#f1f3f8"
 RULE = "#d5e4eb"
-CYAN = "#087b98"
-TEAL = "#087365"
+CYAN = "#b83528"
+TEAL = "#075c91"
 CRIMSON = "#963144"
 FONTS = Path(__file__).with_name("fonts")
 for name in ("Manrope-Regular", "Manrope-Bold"):
@@ -48,11 +48,11 @@ def research_pdf(result: dict, index: int, study: dict) -> bytes:
         c.setFillColor(HexColor(PAPER))
         c.roundRect(left, y, right - left, h, 5, stroke=0, fill=1)
 
-    c.setFillColor(HexColor("#0c1a2a"))
+    c.setFillColor(HexColor("#080c15"))
     c.rect(0, height - 82, width, 82, fill=1, stroke=0)
-    c.setFillColor(HexColor("#143248"))
+    c.setFillColor(HexColor("#171f2e"))
     c.roundRect(left, height - 67, 28, 28, 5, fill=1, stroke=0)
-    c.setStrokeColor(HexColor("#62def8"))
+    c.setStrokeColor(HexColor("#ff7864"))
     c.setLineWidth(1.5)
     mark = c.beginPath()
     for i, (x, y) in enumerate(((4, 13), (8, 13), (11, 19), (14, 8), (18, 16), (21, 13), (24, 13))):
@@ -112,7 +112,7 @@ def research_pdf(result: dict, index: int, study: dict) -> bytes:
     label("Pointwise squared error", left, 343, 15, INK, True)
     max_error = max(beat["residual"]) or 1
     bar_width = (right - left) / len(beat["residual"])
-    c.setFillColor(HexColor("#499bb1"))
+    c.setFillColor(HexColor("#c94e43"))
     for i, value in enumerate(beat["residual"]):
         c.rect(left + i * bar_width, 264, bar_width * .88, 60 * value / max_error, stroke=0, fill=1)
     top = np.argsort(beat["residual"])[-3:][::-1]

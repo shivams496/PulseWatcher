@@ -1,4 +1,4 @@
-export type ModelKey = "lstm" | "cnn" | "pca";
+export type ModelKey = "lstm" | "cnn" | "pca" | "patch";
 export type Group = "reference" | "other";
 export type Point = [number, number];
 export type Metrics = {

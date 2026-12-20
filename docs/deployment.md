@@ -4,7 +4,7 @@ The GitHub upgrade uses the Hugging Face Docker SDK, a single process on port 78
 
 1. Build from the verified GitHub merge SHA and run the container locally with two vCPUs and a 16 GB memory limit.
 2. With deployment authorization, push the release to a staging Docker Space on CPU Basic. Use the repository's README metadata and Dockerfile. The app needs no mounted storage, token, authentication secret or external dataset download at runtime.
-3. Review container startup logs and verify `/api/health` returns `mitbih-patient-v1`. Load the workspace and evaluation pages, analyze a public sample, upload a short de-identified test CSV and export a PDF.
+3. Review container startup logs and verify `/api/health` returns `mitbih-patient-v2`. Load the workspace and evaluation pages, analyze a public sample, upload a short de-identified test CSV and export a PDF.
 4. Only after staging passes and the Space owner authorizes promotion, sync the verified tree to the production Space. Record the deployed SHA, SDK, port and hardware. Check a cold startup as well as a warm request.
 5. To roll back, restore the previously verified Space tree in a new commit, including its original SDK metadata and app files. Confirm the original Space revision's health and validate known public sample, export and browser behavior. If production had an external storage mount, preserve its state while restoring the application revision.
 

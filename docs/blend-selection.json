@@ -1,0 +1,9 @@
+{
+  "weights_in_tenths": {
+    "context": 0,
+    "timing": 8,
+    "expanded": 2
+  },
+  "threshold": 0.3335754818107867,
+  "mean_validation_recall": 0.7258542309515534
+}

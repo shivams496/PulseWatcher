@@ -1,0 +1,455 @@
+{
+  "weights_in_tenths": {
+    "context": 0,
+    "timing": 8,
+    "expanded": 2
+  },
+  "threshold": 0.3335754818107867,
+  "mean_validation_recall": 0.7258542309515534,
+  "results": {
+    "validation": {
+      "context": {
+        "matrix": [
+          [
+            12810,
+            236
+          ],
+          [
+            360,
+            1453
+          ]
+        ],
+        "groups": {
+          "N": [
+            236,
+            13046
+          ],
+          "S": [
+            222,
+            581
+          ],
+          "V": [
+            1224,
+            1225
+          ],
+          "F": [
+            7,
+            7
+          ]
+        },
+        "precision": 0.8602723505032563,
+        "recall": 0.8014340871483728,
+        "recovered": 0,
+        "new_misses": 0,
+        "removed_false_alarms": 0,
+        "new_false_alarms": 0
+      },
+      "blend": {
+        "matrix": [
+          [
+            12858,
+            188
+          ],
+          [
+            303,
+            1510
+          ]
+        ],
+        "groups": {
+          "N": [
+            188,
+            13046
+          ],
+          "S": [
+            279,
+            581
+          ],
+          "V": [
+            1224,
+            1225
+          ],
+          "F": [
+            7,
+            7
+          ]
+        },
+        "precision": 0.889281507656066,
+        "recall": 0.8328736900165472,
+        "recovered": 72,
+        "new_misses": 15,
+        "removed_false_alarms": 135,
+        "new_false_alarms": 87
+      }
+    },
+    "sv_validation": {
+      "context": {
+        "matrix": [
+          [
+            23557,
+            2501
+          ],
+          [
+            3227,
+            3261
+          ]
+        ],
+        "groups": {
+          "N": [
+            2501,
+            26058
+          ],
+          "S": [
+            614,
+            3416
+          ],
+          "V": [
+            2647,
+            3072
+          ],
+          "F": [
+            0,
+            0
+          ]
+        },
+        "precision": 0.5659493231516834,
+        "recall": 0.5026202219482121,
+        "recovered": 0,
+        "new_misses": 0,
+        "removed_false_alarms": 0,
+        "new_false_alarms": 0
+      },
+      "blend": {
+        "matrix": [
+          [
+            24318,
+            1740
+          ],
+          [
+            2473,
+            4015
+          ]
+        ],
+        "groups": {
+          "N": [
+            1740,
+            26058
+          ],
+          "S": [
+            1194,
+            3416
+          ],
+          "V": [
+            2821,
+            3072
+          ],
+          "F": [
+            0,
+            0
+          ]
+        },
+        "precision": 0.6976542137271937,
+        "recall": 0.6188347718865598,
+        "recovered": 817,
+        "new_misses": 63,
+        "removed_false_alarms": 1077,
+        "new_false_alarms": 316
+      }
+    },
+    "test": {
+      "context": {
+        "matrix": [
+          [
+            41406,
+            779
+          ],
+          [
+            1977,
+            3393
+          ]
+        ],
+        "groups": {
+          "N": [
+            779,
+            42185
+          ],
+          "S": [
+            148,
+            1782
+          ],
+          "V": [
+            3101,
+            3201
+          ],
+          "F": [
+            144,
+            387
+          ]
+        },
+        "precision": 0.8132790028763183,
+        "recall": 0.6318435754189944,
+        "recovered": 0,
+        "new_misses": 0,
+        "removed_false_alarms": 0,
+        "new_false_alarms": 0
+      },
+      "blend": {
+        "matrix": [
+          [
+            41512,
+            673
+          ],
+          [
+            1841,
+            3529
+          ]
+        ],
+        "groups": {
+          "N": [
+            673,
+            42185
+          ],
+          "S": [
+            224,
+            1782
+          ],
+          "V": [
+            3173,
+            3201
+          ],
+          "F": [
+            132,
+            387
+          ]
+        },
+        "precision": 0.8398381722989052,
+        "recall": 0.657169459962756,
+        "recovered": 170,
+        "new_misses": 34,
+        "removed_false_alarms": 406,
+        "new_false_alarms": 300
+      }
+    },
+    "external": {
+      "context": {
+        "matrix": [
+          [
+            37602,
+            1064
+          ],
+          [
+            280,
+            1769
+          ]
+        ],
+        "groups": {
+          "N": [
+            1064,
+            38666
+          ],
+          "S": [
+            71,
+            134
+          ],
+          "V": [
+            1683,
+            1887
+          ],
+          "F": [
+            15,
+            28
+          ]
+        },
+        "precision": 0.6244264031062478,
+        "recall": 0.8633479746217667,
+        "recovered": 0,
+        "new_misses": 0,
+        "removed_false_alarms": 0,
+        "new_false_alarms": 0
+      },
+      "blend": {
+        "matrix": [
+          [
+            37787,
+            879
+          ],
+          [
+            44,
+            2005
+          ]
+        ],
+        "groups": {
+          "N": [
+            879,
+            38666
+          ],
+          "S": [
+            125,
+            134
+          ],
+          "V": [
+            1862,
+            1887
+          ],
+          "F": [
+            18,
+            28
+          ]
+        },
+        "precision": 0.6952149791955617,
+        "recall": 0.9785261102977062,
+        "recovered": 241,
+        "new_misses": 5,
+        "removed_false_alarms": 336,
+        "new_false_alarms": 151
+      }
+    },
+    "fresh": {
+      "context": {
+        "matrix": [
+          [
+            111066,
+            3939
+          ],
+          [
+            707,
+            19429
+          ]
+        ],
+        "groups": {
+          "N": [
+            3939,
+            115005
+          ],
+          "S": [
+            1585,
+            1825
+          ],
+          "V": [
+            17711,
+            18120
+          ],
+          "F": [
+            133,
+            191
+          ]
+        },
+        "precision": 0.8314361520027388,
+        "recall": 0.9648887564560985,
+        "recovered": 0,
+        "new_misses": 0,
+        "removed_false_alarms": 0,
+        "new_false_alarms": 0
+      },
+      "blend": {
+        "matrix": [
+          [
+            112053,
+            2952
+          ],
+          [
+            391,
+            19745
+          ]
+        ],
+        "groups": {
+          "N": [
+            2952,
+            115005
+          ],
+          "S": [
+            1729,
+            1825
+          ],
+          "V": [
+            17882,
+            18120
+          ],
+          "F": [
+            134,
+            191
+          ]
+        },
+        "precision": 0.8699387584262237,
+        "recall": 0.9805820421136273,
+        "recovered": 405,
+        "new_misses": 89,
+        "removed_false_alarms": 2347,
+        "new_false_alarms": 1360
+      }
+    },
+    "sv_test": {
+      "context": {
+        "matrix": [
+          [
+            47376,
+            2782
+          ],
+          [
+            3390,
+            4955
+          ]
+        ],
+        "groups": {
+          "N": [
+            2782,
+            50158
+          ],
+          "S": [
+            1180,
+            4309
+          ],
+          "V": [
+            3774,
+            4018
+          ],
+          "F": [
+            1,
+            18
+          ]
+        },
+        "precision": 0.640429106888975,
+        "recall": 0.5937687237866986,
+        "recovered": 0,
+        "new_misses": 0,
+        "removed_false_alarms": 0,
+        "new_false_alarms": 0
+      },
+      "blend": {
+        "matrix": [
+          [
+            49366,
+            792
+          ],
+          [
+            1843,
+            6502
+          ]
+        ],
+        "groups": {
+          "N": [
+            792,
+            50158
+          ],
+          "S": [
+            2623,
+            4309
+          ],
+          "V": [
+            3879,
+            4018
+          ],
+          "F": [
+            0,
+            18
+          ]
+        },
+        "precision": 0.891417603509734,
+        "recall": 0.7791491911324147,
+        "recovered": 1612,
+        "new_misses": 65,
+        "removed_false_alarms": 2162,
+        "new_false_alarms": 172
+      }
+    }
+  }
+}

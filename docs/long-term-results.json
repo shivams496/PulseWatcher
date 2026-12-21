@@ -1,0 +1,601 @@
+{
+  "14046": {
+    "excluded_eligible": 31,
+    "context": {
+      "matrix": [
+        [
+          104917,
+          468
+        ],
+        [
+          943,
+          8919
+        ]
+      ],
+      "groups": {
+        "N": [
+          468,
+          105385
+        ],
+        "S": [
+          1,
+          2
+        ],
+        "V": [
+          8906,
+          9765
+        ],
+        "F": [
+          12,
+          95
+        ]
+      },
+      "precision": 0.950143815915628,
+      "recall": 0.9043804502129386,
+      "recovered": 0,
+      "new_misses": 0,
+      "removed_false_alarms": 0,
+      "new_false_alarms": 0
+    },
+    "blend": {
+      "matrix": [
+        [
+          104849,
+          536
+        ],
+        [
+          545,
+          9317
+        ]
+      ],
+      "groups": {
+        "N": [
+          536,
+          105385
+        ],
+        "S": [
+          1,
+          2
+        ],
+        "V": [
+          9294,
+          9765
+        ],
+        "F": [
+          22,
+          95
+        ]
+      },
+      "precision": 0.9456003247741804,
+      "recall": 0.9447373757858446,
+      "recovered": 406,
+      "new_misses": 8,
+      "removed_false_alarms": 240,
+      "new_false_alarms": 308
+    }
+  },
+  "14134": {
+    "excluded_eligible": 12,
+    "context": {
+      "matrix": [
+        [
+          38678,
+          86
+        ],
+        [
+          1083,
+          9773
+        ]
+      ],
+      "groups": {
+        "N": [
+          86,
+          38764
+        ],
+        "S": [
+          13,
+          29
+        ],
+        "V": [
+          9134,
+          9833
+        ],
+        "F": [
+          626,
+          994
+        ]
+      },
+      "precision": 0.9912770057815194,
+      "recall": 0.9002394988946205,
+      "recovered": 0,
+      "new_misses": 0,
+      "removed_false_alarms": 0,
+      "new_false_alarms": 0
+    },
+    "blend": {
+      "matrix": [
+        [
+          38665,
+          99
+        ],
+        [
+          45,
+          10811
+        ]
+      ],
+      "groups": {
+        "N": [
+          99,
+          38764
+        ],
+        "S": [
+          20,
+          29
+        ],
+        "V": [
+          9832,
+          9833
+        ],
+        "F": [
+          959,
+          994
+        ]
+      },
+      "precision": 0.9909257561869844,
+      "recall": 0.9958548268238762,
+      "recovered": 1039,
+      "new_misses": 1,
+      "removed_false_alarms": 58,
+      "new_false_alarms": 71
+    }
+  },
+  "14149": {
+    "excluded_eligible": 43,
+    "context": {
+      "matrix": [
+        [
+          125787,
+          18724
+        ],
+        [
+          119,
+          145
+        ]
+      ],
+      "groups": {
+        "N": [
+          18724,
+          144511
+        ],
+        "S": [
+          0,
+          0
+        ],
+        "V": [
+          145,
+          264
+        ],
+        "F": [
+          0,
+          0
+        ]
+      },
+      "precision": 0.007684561979967142,
+      "recall": 0.5492424242424242,
+      "recovered": 0,
+      "new_misses": 0,
+      "removed_false_alarms": 0,
+      "new_false_alarms": 0
+    },
+    "blend": {
+      "matrix": [
+        [
+          110121,
+          34390
+        ],
+        [
+          59,
+          205
+        ]
+      ],
+      "groups": {
+        "N": [
+          34390,
+          144511
+        ],
+        "S": [
+          0,
+          0
+        ],
+        "V": [
+          205,
+          264
+        ],
+        "F": [
+          0,
+          0
+        ]
+      },
+      "precision": 0.005925711808064749,
+      "recall": 0.7765151515151515,
+      "recovered": 66,
+      "new_misses": 6,
+      "removed_false_alarms": 1344,
+      "new_false_alarms": 17010
+    }
+  },
+  "14157": {
+    "excluded_eligible": 21,
+    "context": {
+      "matrix": [
+        [
+          81979,
+          1429
+        ],
+        [
+          249,
+          4426
+        ]
+      ],
+      "groups": {
+        "N": [
+          1429,
+          83408
+        ],
+        "S": [
+          28,
+          244
+        ],
+        "V": [
+          4346,
+          4368
+        ],
+        "F": [
+          52,
+          63
+        ]
+      },
+      "precision": 0.7559350982066609,
+      "recall": 0.9467379679144385,
+      "recovered": 0,
+      "new_misses": 0,
+      "removed_false_alarms": 0,
+      "new_false_alarms": 0
+    },
+    "blend": {
+      "matrix": [
+        [
+          83197,
+          211
+        ],
+        [
+          84,
+          4591
+        ]
+      ],
+      "groups": {
+        "N": [
+          211,
+          83408
+        ],
+        "S": [
+          184,
+          244
+        ],
+        "V": [
+          4362,
+          4368
+        ],
+        "F": [
+          45,
+          63
+        ]
+      },
+      "precision": 0.9560599750104123,
+      "recall": 0.9820320855614973,
+      "recovered": 181,
+      "new_misses": 16,
+      "removed_false_alarms": 1230,
+      "new_false_alarms": 12
+    }
+  },
+  "14172": {
+    "excluded_eligible": 21,
+    "context": {
+      "matrix": [
+        [
+          57494,
+          812
+        ],
+        [
+          450,
+          7229
+        ]
+      ],
+      "groups": {
+        "N": [
+          812,
+          58306
+        ],
+        "S": [
+          713,
+          1152
+        ],
+        "V": [
+          6515,
+          6526
+        ],
+        "F": [
+          1,
+          1
+        ]
+      },
+      "precision": 0.8990175351324462,
+      "recall": 0.9413986196119286,
+      "recovered": 0,
+      "new_misses": 0,
+      "removed_false_alarms": 0,
+      "new_false_alarms": 0
+    },
+    "blend": {
+      "matrix": [
+        [
+          57557,
+          749
+        ],
+        [
+          249,
+          7430
+        ]
+      ],
+      "groups": {
+        "N": [
+          749,
+          58306
+        ],
+        "S": [
+          905,
+          1152
+        ],
+        "V": [
+          6525,
+          6526
+        ],
+        "F": [
+          0,
+          1
+        ]
+      },
+      "precision": 0.9084240127154909,
+      "recall": 0.9675739028519339,
+      "recovered": 219,
+      "new_misses": 18,
+      "removed_false_alarms": 631,
+      "new_false_alarms": 568
+    }
+  },
+  "14184": {
+    "excluded_eligible": 27,
+    "context": {
+      "matrix": [
+        [
+          75458,
+          2625
+        ],
+        [
+          103,
+          23330
+        ]
+      ],
+      "groups": {
+        "N": [
+          2625,
+          78083
+        ],
+        "S": [
+          17,
+          39
+        ],
+        "V": [
+          23307,
+          23383
+        ],
+        "F": [
+          6,
+          11
+        ]
+      },
+      "precision": 0.8988634174532846,
+      "recall": 0.9956044893952972,
+      "recovered": 0,
+      "new_misses": 0,
+      "removed_false_alarms": 0,
+      "new_false_alarms": 0
+    },
+    "blend": {
+      "matrix": [
+        [
+          77251,
+          832
+        ],
+        [
+          83,
+          23350
+        ]
+      ],
+      "groups": {
+        "N": [
+          832,
+          78083
+        ],
+        "S": [
+          21,
+          39
+        ],
+        "V": [
+          23320,
+          23383
+        ],
+        "F": [
+          9,
+          11
+        ]
+      },
+      "precision": 0.9655942436523034,
+      "recall": 0.9964579866000939,
+      "recovered": 50,
+      "new_misses": 30,
+      "removed_false_alarms": 1968,
+      "new_false_alarms": 175
+    }
+  },
+  "15814": {
+    "excluded_eligible": 33,
+    "context": {
+      "matrix": [
+        [
+          88912,
+          2691
+        ],
+        [
+          1048,
+          10670
+        ]
+      ],
+      "groups": {
+        "N": [
+          2691,
+          91603
+        ],
+        "S": [
+          1,
+          34
+        ],
+        "V": [
+          9484,
+          9940
+        ],
+        "F": [
+          1185,
+          1744
+        ]
+      },
+      "precision": 0.7985929196916398,
+      "recall": 0.9105649428230074,
+      "recovered": 0,
+      "new_misses": 0,
+      "removed_false_alarms": 0,
+      "new_false_alarms": 0
+    },
+    "blend": {
+      "matrix": [
+        [
+          91456,
+          147
+        ],
+        [
+          1160,
+          10558
+        ]
+      ],
+      "groups": {
+        "N": [
+          147,
+          91603
+        ],
+        "S": [
+          17,
+          34
+        ],
+        "V": [
+          9720,
+          9940
+        ],
+        "F": [
+          821,
+          1744
+        ]
+      },
+      "precision": 0.9862680990191499,
+      "recall": 0.9010069977811913,
+      "recovered": 384,
+      "new_misses": 496,
+      "removed_false_alarms": 2545,
+      "new_false_alarms": 1
+    }
+  },
+  "pooled": {
+    "context": {
+      "matrix": [
+        [
+          573225,
+          26835
+        ],
+        [
+          3995,
+          64492
+        ]
+      ],
+      "groups": {
+        "N": [
+          26835,
+          600060
+        ],
+        "S": [
+          773,
+          1500
+        ],
+        "V": [
+          61837,
+          64079
+        ],
+        "F": [
+          1882,
+          2908
+        ]
+      },
+      "precision": 0.706165756019578,
+      "recall": 0.9416677617650066,
+      "recovered": 0,
+      "new_misses": 0,
+      "removed_false_alarms": 0,
+      "new_false_alarms": 0
+    },
+    "blend": {
+      "matrix": [
+        [
+          563096,
+          36964
+        ],
+        [
+          2225,
+          66262
+        ]
+      ],
+      "groups": {
+        "N": [
+          36964,
+          600060
+        ],
+        "S": [
+          1148,
+          1500
+        ],
+        "V": [
+          63258,
+          64079
+        ],
+        "F": [
+          1856,
+          2908
+        ]
+      },
+      "precision": 0.6419119214151473,
+      "recall": 0.9675120825850161,
+      "recovered": 2345,
+      "new_misses": 575,
+      "removed_false_alarms": 8016,
+      "new_false_alarms": 18145
+    }
+  }
+}

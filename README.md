@@ -12,6 +12,8 @@ pinned: false
 
 PulseWatcher is an ECG morphology research workspace. It compares an observed beat with a model reconstruction, shows the samples with the largest residuals, and lets researchers review results against thresholds established on a separate validation cohort. The release is designed for education and research.
 
+**Research paused on 21 December 2026.** The [live Cobalt app](https://shivams496-pulsewatcher.hf.space/) runs four single-beat reconstruction models with LSTM as the default. The newer classifier uses marked beats from a full recording and remains offline. [Resume the experiment](#research-checkpoint) · [View the frozen results](https://github.com/shivams496/PulseWatcher/blob/ff818abda8aa2a8994683c5f2f807b6b8c4d3c0c/docs/rhythm-study.md)
+
 [![Verify PulseWatcher](https://github.com/shivams496/PulseWatcher/actions/workflows/verify.yml/badge.svg)](https://github.com/shivams496/PulseWatcher/actions/workflows/verify.yml)
 
 ![PulseWatcher workstation showing a real MIT-BIH ECG beat](docs/screenshots/workspace-desktop.png)
@@ -85,7 +87,7 @@ docker build -t pulsewatcher .
 docker run --rm --cpus=2 --memory=16g -p 7860:7860 pulsewatcher
 ```
 
-The Docker SDK metadata and port 7860 match Hugging Face Spaces requirements. See the [CPU deployment and rollback procedure](docs/deployment.md) for staging and smoke checks. The existing Streamlit Space is a separate deployment.
+The Docker SDK metadata and port 7860 match Hugging Face Spaces requirements. See the [CPU deployment and rollback procedure](docs/deployment.md) for staging and smoke checks. The [live Space](https://huggingface.co/spaces/shivams496/Pulsewatcher) runs the Docker release.
 
 ## Reproduce the study
 
@@ -119,3 +121,24 @@ The suite covers split checks, alignment, parsing, model outputs, checksum rejec
 ## Research scope
 
 AP depends on positive prevalence and the cohorts differ in population and acquisition. The small validation cohort and wide subject-bootstrap intervals limit generalization. Reconstruction error describes waveform mismatch and the percentile ranks that error against validation reference beats. Timing reflects reviewed CSV markers. PulseWatcher is a research and educational prototype without clinical validation. The [research report](docs/research-report.md) explains the evidence and remaining work for rhythm, quality, and multi-lead models.
+
+## Research checkpoint
+
+**21 December 2026** · [Research branch](https://github.com/shivams496/PulseWatcher/tree/research/beat-context) · [Frozen code and results](https://github.com/shivams496/PulseWatcher/tree/ff818abda8aa2a8994683c5f2f807b6b8c4d3c0c) · [Counts by recording and block](https://github.com/shivams496/PulseWatcher/blob/ff818abda8aa2a8994683c5f2f807b6b8c4d3c0c/docs/limit-counts.csv)
+
+The experiment compares two **offline classifiers** across 950,461 labeled beats in 129 recordings. These results do not describe the live app. The later version combines two classifiers and limits additional flags to one per 100 eligible beats in each recording or half-hour block.
+
+| Pooled measure | Previous offline classifier | Classifier with flag limit |
+| --- | ---: | ---: |
+| Missed positives | 10,349 | 7,750 |
+| False alarms | 35,399 | 26,343 |
+| Recall | 90.1% | 92.6% |
+| Precision | 72.7% | 78.6% |
+
+The limit was added after examining the long-recording results. False alarms increased on 34 recordings and misses increased on nine. On the MIT-BIH test split the later version caught only 221 of 1,782 supraventricular beats. These are retrospective results and the method needs independent evaluation before deployment.
+
+### Where to resume
+
+1. Start from [commit ff818ab](https://github.com/shivams496/PulseWatcher/commit/ff818abda8aa2a8994683c5f2f807b6b8c4d3c0c) on `research/beat-context`. Follow the [reproduction commands](https://github.com/shivams496/PulseWatcher/blob/ff818abda8aa2a8994683c5f2f807b6b8c4d3c0c/docs/rhythm-study.md#data-and-reproduction) in that checkout. The code refits the experimental models from public data. The repository preserves the scripts, [selected weights and cutoff](https://github.com/shivams496/PulseWatcher/blob/ff818abda8aa2a8994683c5f2f807b6b8c4d3c0c/docs/blend-selection.json), dependencies and evaluation counts. It does not include fitted classifier binaries or raw recordings.
+2. Compare the regenerated `research-data/limit-counts.csv` with `docs/limit-counts.csv`. The checkpoint passed 51 Python tests. Investigate missed beats on MIT-BIH 232 and excess false alarms on LTDB 14149.
+3. Reserve new recordings before further tuning. Freeze the next model and compare both missed beats and false alarms per recording on unseen data before changing the live app.
